@@ -2797,7 +2797,8 @@
     $('who').textContent = state.user.name || state.user.email || '';
     const s = await api('/api/web/session-token');
     if (s.ok && s.data && s.data.token) state.token = s.data.token;
-    await loadLibrary();
+    // Библиотеку грузим в фоне — интерфейс уже должен быть виден.
+    loadLibrary();
   }
 
   loadEq();
@@ -2805,14 +2806,14 @@
   initServers();
   startVisualizer();
   renderEqGrid();
-  // Не держим пользователя под «Loading...» вечно: сеть/сервер могут не отвечать.
-  const bootDone = Promise.resolve(boot()).catch(err => {
-    console.warn('[boot] ' + (err && err.message || err));
-  });
-  const bootTimeout = new Promise(resolve => setTimeout(resolve, 8000));
-  Promise.race([bootDone, bootTimeout]).finally(() => {
+  // Показываем интерфейс сразу после первого кадра. Сессия, гость, библиотека
+  // и переводы подгружаются в фоне — сеть больше не блокирует первый экран.
+  requestAnimationFrame(() => {
     const l = $('loadingOverlay');
     if (l) l.hidden = true;
+  });
+  Promise.resolve(boot()).catch(err => {
+    console.warn('[boot] ' + (err && err.message || err));
   });
 })();
 </script>
