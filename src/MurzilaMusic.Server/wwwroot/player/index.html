@@ -2805,7 +2805,15 @@
   initServers();
   startVisualizer();
   renderEqGrid();
-  Promise.resolve(boot()).finally(() => { const l = $('loadingOverlay'); if (l) l.hidden = true; });
+  // Не держим пользователя под «Loading...» вечно: сеть/сервер могут не отвечать.
+  const bootDone = Promise.resolve(boot()).catch(err => {
+    console.warn('[boot] ' + (err && err.message || err));
+  });
+  const bootTimeout = new Promise(resolve => setTimeout(resolve, 8000));
+  Promise.race([bootDone, bootTimeout]).finally(() => {
+    const l = $('loadingOverlay');
+    if (l) l.hidden = true;
+  });
 })();
 </script>
 </body>
