@@ -239,6 +239,12 @@
   .input{height:34px;padding:0 11px;border-radius:10px;border:1px solid var(--line);background:#090c13;color:var(--text);font-size:13px;outline:none}
   .input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(34,211,110,.13)}
   .badge{display:inline-block;padding:5px 11px;border-radius:999px;background:rgba(34,211,110,.13);border:1px solid rgba(34,211,110,.35);color:var(--accent);font-size:11px;font-weight:700}
+  .beta-tag{display:inline-block;margin-left:6px;padding:1px 5px;border-radius:4px;background:rgba(255,179,71,.16);border:1px solid rgba(255,179,71,.45);color:#ffd39b;font-size:8px;font-weight:800;letter-spacing:.08em;vertical-align:middle}
+  .copyright{cursor:pointer}
+  .spin{display:inline-block;width:14px;height:14px;border:2px solid rgba(34,211,110,.25);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite;vertical-align:middle;margin-right:6px}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .overload{background:rgba(255,179,71,.12);border:1px solid rgba(255,179,71,.35);color:#ffd39b;border-radius:10px;padding:10px 13px;font-size:12px;margin:10px 0;line-height:1.6}
+  .loading-overlay{position:fixed;inset:0;z-index:9999;display:flex;gap:10px;align-items:center;justify-content:center;background:rgba(7,10,15,.92);color:var(--accent);font-size:14px;font-weight:700}
   .toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
 
   .toast{position:fixed;left:50%;bottom:116px;transform:translateX(-50%) translateY(12px);background:#151b25;border:1px solid #2d3646;color:var(--text);padding:10px 16px;border-radius:999px;font-size:12.5px;box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;z-index:60;max-width:min(520px,92vw);text-align:center}
@@ -269,12 +275,13 @@
 <script src="/theme.js"></script>
 </head>
 <body>
+<div id="loadingOverlay" class="loading-overlay"><span class="spin"></span><span>Loading...</span></div>
 <div class="app">
   <!-- SIDEBAR -->
   <aside class="sidebar">
     <div class="brand">
       <div class="logo"><img src="/icon.png" alt="Murzila Music"></div>
-      <div>Murzila Music<small>3.9</small></div>
+      <div>Murzila Music<small>4.3</small></div>
     </div>
     <div class="navgroup">
       <div class="navcap">Библиотека</div>
@@ -298,10 +305,10 @@
         <svg viewBox="0 0 24 24"><path d="M12 3a4 4 0 0 1 4 4v5a4 4 0 0 1-8 0V7a4 4 0 0 1 4-4zm7 9a1 1 0 1 1 2 0 9 9 0 0 1-8 8.94V23h-2v-2.06A9 9 0 0 1 3 12a1 1 0 1 1 2 0 7 7 0 0 0 14 0z"/></svg>Сканер песен
       </button>
       <button class="navitem" data-view="kassa">
-        <svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM6 9h12M6 13h8"/></svg>Murzila Kassa
+        <svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM6 9h12M6 13h8"/></svg>Murzila Kassa<span class="beta-tag">БЕТА</span>
       </button>
       <button class="navitem" data-view="verify">
-        <svg viewBox="0 0 24 24"><path d="M12 2l2.4 5 5.6.8-4 4 .9 5.7L12 15l-5 2.5.9-5.7-4-4L9.6 7z"/></svg>Статус артиста
+        <svg viewBox="0 0 24 24"><path d="M12 2l2.4 5 5.6.8-4 4 .9 5.7L12 15l-5 2.5.9-5.7-4-4L9.6 7z"/></svg>Статус артиста<span class="beta-tag">БЕТА</span>
       </button>
       <button class="navitem" data-view="equalizer">
         <svg viewBox="0 0 24 24"><path d="M4 4h2v10H4zm0 12h2v4H4zM11 4h2v4h-2zm0 6h2v10h-2zM18 4h2v13h-2zm0 15h2v1h-2zM2 14h6v2H2zm7-8h6v2H9zm7 9h6v2h-6z"/></svg>Эквалайзер
@@ -325,7 +332,7 @@
       <p>Свои треки, караоке, эквалайзер и API. Без чужих песен.</p>
       <a class="btn" href="/api/token">Получить API-токен</a>
     </div>
-    <div class="copyright" data-egg>© 2026 MursikT7 Corporation<br>Все права защищены.</div>
+    <a class="copyright" data-egg href="https://top.gg/discord/servers/908972163049738240" target="_blank" rel="noreferrer">© 2026 MursikT7 Corporation<br>Все права защищены.</a>
   </aside>
 
   <!-- TOPBAR -->
@@ -339,6 +346,7 @@
     <div class="grow"></div>
     <select id="langSelect" class="lang-select" title="Язык / Language"></select>
     <div class="chip" id="status"><span class="dot"></span><span id="statusText">подключение…</span></div>
+    <span id="topBalance" class="chip" hidden></span>
     <span id="who" class="who"></span>
     <button class="btn" id="tfaBtn" title="Двухфакторная защита">2FA</button>
     <a class="btn" href="/api/token" title="API-ключи и токены">API</a>
@@ -349,6 +357,7 @@
 
   <!-- MAIN -->
   <main class="main" id="main">
+    <div id="overloadBox" class="overload" hidden></div>
     <!-- tracks / favorites / queue -->
     <section class="view" id="view-tracks">
       <div class="hero">
@@ -422,7 +431,7 @@
 
     <!-- murzila kassa -->
     <section class="view" id="view-kassa" hidden>
-      <div class="sectionhead"><h2>Murzila Kassa</h2><span>внутренний баланс и подписки</span></div>
+      <div class="sectionhead"><h2>Murzila Kassa <span class="beta-tag">БЕТА</span></h2><span>внутренний баланс и подписки</span></div>
       <div class="card" style="padding:22px;border-radius:16px">
         <div class="sectionhead" style="margin-top:0"><h3 style="font-size:15px">Баланс</h3></div>
         <div id="kassaBalance" class="lead">—</div>
@@ -440,12 +449,31 @@
           <button class="btn" data-plan="ultra">Ultra · 100 ₽/мес</button>
         </div>
         <div id="kassaStatus" class="note" style="margin-top:14px"></div>
+        <div class="sectionhead" style="margin-top:20px"><h3 style="font-size:15px">Настройки кассы</h3></div>
+        <div class="note" style="margin-top:0">
+          Murzila Kassa — внутренний баланс без реальных денег. пополнение вручную, подписки basic/pro/ultra.
+          Настройки сохраняются только в этом браузере.
+        </div>
+        <div class="switchline" style="margin-top:12px">
+          <span>Показывать баланс в шапке</span>
+          <button class="chipbtn" id="kassaShowBalance">Включено</button>
+        </div>
+        <div class="switchline">
+          <span>Запрашивать подтверждение перед пополнением</span>
+          <button class="chipbtn" id="kassaConfirmTopup">Выключено</button>
+        </div>
+        <div class="row" style="display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin-top:10px">
+          <label style="font-size:12px;color:var(--muted)">Сумма по умолчанию, ₽
+            <input id="kassaDefault" class="input" type="number" min="1" max="10000" value="100" style="width:100px">
+          </label>
+          <button class="btn" id="kassaSaveSettings">Сохранить настройки</button>
+        </div>
       </div>
     </section>
 
     <!-- artist verification -->
     <section class="view" id="view-verify" hidden>
-      <div class="sectionhead"><h2>Статус артиста</h2><span>подтверждение Murzila</span></div>
+      <div class="sectionhead"><h2>Статус артиста <span class="beta-tag">БЕТА</span></h2><span>подтверждение Murzila</span></div>
       <div class="card" style="padding:22px;border-radius:16px">
         <div id="verifyBadge" class="badge" style="display:none">Подтверждено Murzila ✓</div>
         <p class="lead">Подтверди профиль, чтобы получить значок <b>Подтверждено Murzila ✓</b>.</p>
@@ -814,7 +842,16 @@
     '← К обычному входу':'← Back to sign in','← К входу':'← Back to sign in',
     'К библиотеке':'To library','браузеры блокируют (ERR_UNSAFE_PORT) — всегда используй':'browsers block (ERR_UNSAFE_PORT) — always use',
     'гостевой режим ключи не выдаёт.':'guest mode does not issue keys.',
-    'Окно авторизации открыто…':'Sign in window is open…','Сначала войди в аккаунт':'Sign in first'
+    'Окно авторизации открыто…':'Sign in window is open…','Сначала войди в аккаунт':'Sign in first',
+    'БЕТА':'BETA','Настройки кассы':'Kassa settings','Включено':'On','Выключено':'Off',
+    'Показывать баланс в шапке':'Show balance in header',
+    'Запрашивать подтверждение перед пополнением':'Ask confirmation before top-up',
+    'Сумма по умолчанию, ₽':'Default amount, ₽','Сохранить настройки':'Save settings',
+    'Настройки сохранены.':'Settings saved.',
+    'внутренний баланс и подписки':'internal balance and subscriptions',
+    '⚠ Cервер перегружен, пожалуйста подождите или переключитесь на другой сервер автоматически':'⚠ Server is overloaded, please wait or it will switch to another server automatically',
+    'К сожалению все сервера перегружены, пожалуйста подождите':'Unfortunately all servers are overloaded, please wait',
+    'Loading...':'Loading...'
   };
 
   let i18nCache = {};
@@ -1016,7 +1053,8 @@
     shuffle: false, repeat: false, seeking: false,
     favorite: new Set(JSON.parse(localStorage.getItem(LS_FAV) || '[]')),
     lyrics: [], plainLyrics: '', lyricsFor: null, lyricsLoading: false,
-    eqOn: false, eqPreset: 'flat', eqGains: new Array(10).fill(0)
+    eqOn: false, eqPreset: 'flat', eqGains: new Array(10).fill(0),
+    serverBase: '', servers: [], serverIndex: 0, triedServers: new Set()
   };
 
   let guestTimer = null, authMode = 'login', toastTimer = null;
@@ -1086,18 +1124,72 @@
     return '<svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 2c1.6 0 3 .5 4.2 1.4-.8 1.4-1.2 3-1.2 4.6 0 .5 0 1 .1 1.4-1.8-1-3.9-1.6-6.1-1.7.9-1.7 1.4-3.5 1.5-5.3H12zM8 5.8c-.2 1.6-.7 3.1-1.5 4.5-1.8-.2-3.6.2-5.1 1.1A8 8 0 0 1 8 5.8zM4.4 12c1-.5 2.2-.7 3.4-.7.4 1.9 1 3.6 2 5.1-1.3.6-2.5 1.5-3.4 2.6a8 8 0 0 1-2-7zM12 20c-1.6 0-3-.5-4.2-1.4.8-1.4 1.2-3 1.2-4.6 0-.5 0-1-.1-1.4 1.8 1 3.9 1.6 6.1 1.7-.9 1.7-1.4 3.5-1.5 5.3H12zm4-1.8c.2-1.6.7-3.1 1.5-4.5 1.8.2 3.6-.2 5.1-1.1A8 8 0 0 1 16 18.2zm3.6-6.2c-1 .5-2.2.7-3.4.7-.4-1.9-1-3.6-2-5.1 1.3-.6 2.5-1.5 3.4-2.6a8 8 0 0 1 2 7z"/></svg>';
   }
 
-  async function api(path, opts = {}) {
+  function overloadMessage(all) {
+    if (all) return translateString('К сожалению все сервера перегружены, пожалуйста подождите');
+    return translateString('⚠ Cервер перегружен, пожалуйста подождите или переключитесь на другой сервер автоматически');
+  }
+
+  function showOverload(all) {
+    const box = $('overloadBox');
+    if (!box) return;
+    box.hidden = false;
+    box.innerHTML = '<span class="spin"></span>' + esc(overloadMessage(all));
+    scheduleTranslations(box);
+  }
+
+  function clearOverload() {
+    const box = $('overloadBox');
+    if (box) { box.hidden = true; box.textContent = ''; }
+  }
+
+  function switchServer() {
+    state.triedServers.add(state.serverBase || location.origin);
+    const next = state.servers.find(u => !state.triedServers.has(u));
+    if (next && next !== state.serverBase) {
+      state.serverBase = next === location.origin ? '' : next;
+      return true;
+    }
+    return false;
+  }
+
+  async function initServers() {
     try {
-      const headers = new Headers(opts.headers || {});
-      headers.set('X-Murzila-Device', deviceId);
-      // Bearer всегда важнее старой гостевой cookie — иначе сервер считает гостем.
-      if (state.token && !headers.has('Authorization'))
-        headers.set('Authorization', 'Bearer ' + state.token);
-      const res = await fetch(path, { credentials: 'same-origin', cache: 'no-store', ...opts, headers });
+      const r = await fetch('/api/servers', { cache: 'no-store' });
+      const d = await r.json();
+      const list = [location.origin, ...(d && d.alternatives ? d.alternatives : [])]
+        .map(u => String(u || '').trim().replace(/\/$/, ''))
+        .filter((u, i, arr) => u && arr.indexOf(u) === i);
+      state.servers = list;
+    } catch { state.servers = [location.origin]; }
+    state.triedServers.clear();
+  }
+
+  async function api(path, opts = {}, attempt = 0) {
+    const headers = new Headers(opts.headers || {});
+    headers.set('X-Murzila-Device', deviceId);
+    if (state.token && !headers.has('Authorization'))
+      headers.set('Authorization', 'Bearer ' + state.token);
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 8000);
+    try {
+      const res = await fetch(state.serverBase + path,
+        { credentials: 'same-origin', cache: 'no-store', ...opts, headers, signal: ctrl.signal });
       let data = null;
       try { data = await res.json(); } catch { }
+      clearTimeout(timer);
+      const overloaded = res.status === 503 || (data && (data.status === 'overloaded' || data.overloaded));
+      if (overloaded) {
+        showOverload(false);
+        if (switchServer()) return await api(path, opts, attempt + 1);
+        showOverload(true);
+      } else if (res.ok) {
+        clearOverload();
+      }
       return { ok: res.ok, status: res.status, data };
     } catch (err) {
+      clearTimeout(timer);
+      if (switchServer()) return await api(path, opts, attempt + 1);
+      showOverload(true);
       return { ok: false, status: 0, data: { error: String(err && err.message || err) } };
     }
   }
@@ -2047,6 +2139,8 @@
     const r = await api('/api/kassa/balance');
     if (!r.ok || !r.data) { $('kassaBalance').textContent = 'Нужно войти в аккаунт.'; return; }
     $('kassaBalance').textContent = 'Баланс: ' + money(r.data.amountMinor);
+    const tb = $('topBalance');
+    if (tb && kassaSettings.showBalance) { tb.textContent = money(r.data.amountMinor); tb.hidden = false; }
     const subs = r.data.subscriptions || [];
     $('kassaSubs').textContent = subs.length
       ? 'Подписки: ' + subs.map(s => s.plan + ' до ' + String(s.expiresAt).slice(0, 10)).join(', ')
@@ -2054,6 +2148,7 @@
   }
   $('kassaTopup').addEventListener('click', async () => {
     const rub = Math.max(1, Number($('kassaAmount').value) || 0);
+    if (kassaSettings.confirmTopup && !confirm('Пополнить баланс на ' + rub + ' ₽?')) return;
     const r = await api('/api/kassa/topup', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ amountMinor: rub * 100 })
@@ -2072,6 +2167,29 @@
       : (r.data && r.data.error) || 'Не удалось оформить подписку.';
     loadKassa();
   }));
+
+  /* ---------- настройки кассы (локально в браузере) ---------- */
+  const LS_KASSA = 'murzila_kassa_settings_v1';
+  let kassaSettings = { showBalance: false, confirmTopup: false, defaultAmount: 100 };
+  try { Object.assign(kassaSettings, JSON.parse(localStorage.getItem(LS_KASSA) || '{}') || {}); } catch { }
+  function saveKassaSettings() {
+    try { localStorage.setItem(LS_KASSA, JSON.stringify(kassaSettings)); } catch { }
+    $('kassaShowBalance').textContent = kassaSettings.showBalance ? 'Включено' : 'Выключено';
+    $('kassaConfirmTopup').textContent = kassaSettings.confirmTopup ? 'Включено' : 'Выключено';
+    $('kassaAmount').value = kassaSettings.defaultAmount;
+    const b = $('topBalance');
+    if (b) b.hidden = !kassaSettings.showBalance;
+    scheduleTranslations(document.body);
+  }
+  $('kassaShowBalance').addEventListener('click', () => { kassaSettings.showBalance = !kassaSettings.showBalance; saveKassaSettings(); });
+  $('kassaConfirmTopup').addEventListener('click', () => { kassaSettings.confirmTopup = !kassaSettings.confirmTopup; saveKassaSettings(); });
+  $('kassaSaveSettings').addEventListener('click', () => {
+    kassaSettings.defaultAmount = Math.max(1, Math.min(10000, Number($('kassaDefault').value) || 100));
+    saveKassaSettings();
+    $('kassaStatus').textContent = 'Настройки сохранены.';
+    scheduleTranslations($('kassaStatus'));
+  });
+  saveKassaSettings();
 
   /* ---------- artist verification ---------- */
   let verifyType = null;
@@ -2684,9 +2802,10 @@
 
   loadEq();
   initLang();
+  initServers();
   startVisualizer();
   renderEqGrid();
-  boot();
+  Promise.resolve(boot()).finally(() => { const l = $('loadingOverlay'); if (l) l.hidden = true; });
 })();
 </script>
 </body>

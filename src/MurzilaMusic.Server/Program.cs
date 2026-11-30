@@ -81,6 +81,16 @@ builder.Services.AddResponseCompression(options =>
 });
 
 var app = builder.Build();
+
+// Простая метка перегрузки: сколько запросов обрабатывается прямо сейчас.
+int activeRequests = 0;
+app.Use(async (context, next) =>
+{
+    Interlocked.Increment(ref activeRequests);
+    try { await next(); }
+    finally { Interlocked.Decrement(ref activeRequests); }
+});
+
 app.UseCors();
 app.UseResponseCompression();
 app.UseStaticFiles(new StaticFileOptions
@@ -502,7 +512,8 @@ app.MapGet("/api/music/stats", async (HttpContext context, Db database, ApiServi
 app.MapGet("/api/servers", (HttpContext context) => Results.Json(new
 {
     service = "Murzila-Music",
-    version = "3.9.0",
+    version = "4.3.0",
+    overloaded = Volatile.Read(ref activeRequests) > 30,
     endpoints = new[]
     {
         new { name = "Веб-плеер (браузер)", url = "http://localhost:6001/player", kind = "web", safe = true },
@@ -512,11 +523,24 @@ app.MapGet("/api/servers", (HttpContext context) => Results.Json(new
         new { name = "Ботовый стрим (только с ключом)", url = publicUrl.TrimEnd('/') + "/api/bot/music/files/{id}", kind = "bot", safe = true }
     },
     unsafePorts = new[] { 6000 },
+    // Запасные адреса, между которыми плеер может переключаться автоматически.
+    alternatives = new[]
+    {
+        "http://localhost:6001",
+        "http://localhost:5188",
+        (Environment.GetEnvironmentVariable("MURZILA_SERVER_URL") ?? "").TrimEnd('/')
+    }.Where(u => !string.IsNullOrWhiteSpace(u)).Distinct().ToArray(),
     publicUrl = Environment.GetEnvironmentVariable("MURZILA_SERVER_URL") ?? "",
     host = context.Request.Host.Value
 }));
 
-app.MapGet("/api/health", () => Results.Json(new { status = "ok", service = "Murzila-Music", version = "3.9.0" }));
+app.MapGet("/api/health", () => Results.Json(new
+{
+    status = Volatile.Read(ref activeRequests) > 30 ? "overloaded" : "ok",
+    service = "Murzila-Music",
+    version = "4.3.0",
+    active = Volatile.Read(ref activeRequests)
+}));
 
 // Бесплатный перевод интерфейса на 50 языков: без ключей, с кэшем в памяти.
 // Плеер запрашивает только те строки, которых ещё нет в его локальном словаре.
