@@ -245,6 +245,9 @@
   @keyframes spin{to{transform:rotate(360deg)}}
   .overload{background:rgba(255,179,71,.12);border:1px solid rgba(255,179,71,.35);color:#ffd39b;border-radius:10px;padding:10px 13px;font-size:12px;margin:10px 0;line-height:1.6}
   .loading-overlay{position:fixed;inset:0;z-index:9999;display:flex;gap:10px;align-items:center;justify-content:center;background:rgba(7,10,15,.92);color:var(--accent);font-size:14px;font-weight:700}
+  .loadbox{display:flex;flex-direction:column;align-items:center;gap:10px;min-width:220px}
+  .loadbar{width:220px;height:4px;border-radius:99px;background:rgba(34,211,110,.15);overflow:hidden}
+  .loadbar i{display:block;height:100%;width:8%;border-radius:99px;background:var(--accent);transition:width .3s}
   .toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
 
   .toast{position:fixed;left:50%;bottom:116px;transform:translateX(-50%) translateY(12px);background:#151b25;border:1px solid #2d3646;color:var(--text);padding:10px 16px;border-radius:999px;font-size:12.5px;box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;z-index:60;max-width:min(520px,92vw);text-align:center}
@@ -275,7 +278,12 @@
 <script src="/theme.js"></script>
 </head>
 <body>
-<div id="loadingOverlay" class="loading-overlay"><span class="spin"></span><span>Loading...</span></div>
+<div id="loadingOverlay" class="loading-overlay">
+  <div class="loadbox">
+    <span class="spin"></span><span id="loadingText">Loading...</span>
+    <div class="loadbar"><i id="loadFill"></i></div>
+  </div>
+</div>
 <div class="app">
   <!-- SIDEBAR -->
   <aside class="sidebar">
@@ -729,6 +737,15 @@
   "use strict";
   const $ = id => document.getElementById(id);
   const audio = $('audio');
+  function setLoading(text, percent) {
+    const textEl = $('loadingText'), fill = $('loadFill');
+    if (textEl) textEl.textContent = text;
+    if (fill) fill.style.width = Math.max(4, Math.min(100, percent)) + '%';
+  }
+  function hideLoading() {
+    const l = $('loadingOverlay');
+    if (l) l.hidden = true;
+  }
   const LS_FAV = 'murzila_fav_v1';
   const LS_EQ = 'murzila_eq_v1';
   const LS_GUEST = 'murzila_guest_until_v1';
@@ -1681,7 +1698,10 @@
 
   function startVisualizer() {
     if (vizRaf) return;
-    const c = $('viz'), g = c.getContext('2d');
+    const c = $('viz');
+    if (!c) return; // визуализатор удалён из интерфейса — ничего не инициализируем
+    const g = c.getContext('2d');
+    if (!g) return;
     function frame(ts) {
       vizRaf = requestAnimationFrame(frame);
       const w = Math.max(40, c.parentElement.clientWidth - 12), h = 96;
@@ -2768,6 +2788,7 @@
   /* ---------- boot ---------- */
   async function boot() {
     const forceGuest = new URLSearchParams(location.search).has('guest');
+    setLoading('Проверка сессии…', 28);
     const me = forceGuest ? { ok: false } : await api('/api/web/me');
     const signedIn = me.ok && me.data && me.data.signedIn && !me.data.guest;
 
@@ -2782,8 +2803,10 @@
         applyFilter(); openAuth();
         return;
       }
+      setLoading('Гостевая сессия…', 58);
       const ok = await enterGuest(forceGuest);
       if (!ok) { setStatus('нужен вход', 'warn'); applyFilter(); openAuth(); }
+      setLoading('Готово', 100);
       return;
     }
 
@@ -2795,25 +2818,29 @@
     $('logoutBtn').classList.remove('hidden');
     $('uploadBtn').classList.remove('hidden');
     $('who').textContent = state.user.name || state.user.email || '';
+    setLoading('Загрузка библиотеки…', 78);
     const s = await api('/api/web/session-token');
     if (s.ok && s.data && s.data.token) state.token = s.data.token;
     // Библиотеку грузим в фоне — интерфейс уже должен быть виден.
     loadLibrary();
+    setLoading('Готово', 100);
   }
 
-  loadEq();
-  initLang();
-  initServers();
-  startVisualizer();
-  renderEqGrid();
-  // Показываем интерфейс сразу после первого кадра. Сессия, гость, библиотека
-  // и переводы подгружаются в фоне — сеть больше не блокирует первый экран.
-  requestAnimationFrame(() => {
-    const l = $('loadingOverlay');
-    if (l) l.hidden = true;
-  });
-  Promise.resolve(boot()).catch(err => {
+  // Реальный прогресс загрузки, но с жёстким таймаутом — «вечного» Loaging не бывает.
+  setLoading('Подключение…', 12);
+  setTimeout(hideLoading, 6000);
+  window.addEventListener('error', hideLoading);
+  try {
+    loadEq();
+    initLang();
+    initServers();
+    renderEqGrid();
+  } catch (err) {
+    console.warn('[init] ' + (err && err.message || err));
+  }
+  Promise.resolve(boot()).then(hideLoading).catch(err => {
     console.warn('[boot] ' + (err && err.message || err));
+    hideLoading();
   });
 })();
 </script>
