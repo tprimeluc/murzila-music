@@ -248,6 +248,8 @@
   .loadbox{display:flex;flex-direction:column;align-items:center;gap:10px;min-width:220px}
   .loadbar{width:220px;height:4px;border-radius:99px;background:rgba(34,211,110,.15);overflow:hidden}
   .loadbar i{display:block;height:100%;width:8%;border-radius:99px;background:var(--accent);transition:width .3s}
+  .lang-loading{display:inline-flex;align-items:center;gap:5px;font-size:10px;color:var(--muted);white-space:nowrap}
+  .lang-loading[hidden]{display:none!important}
   .toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
 
   .toast{position:fixed;left:50%;bottom:116px;transform:translateX(-50%) translateY(12px);background:#151b25;border:1px solid #2d3646;color:var(--text);padding:10px 16px;border-radius:999px;font-size:12.5px;box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;z-index:60;max-width:min(520px,92vw);text-align:center}
@@ -353,6 +355,7 @@
     </div>
     <div class="grow"></div>
     <select id="langSelect" class="lang-select" title="Язык / Language"></select>
+    <span id="langLoading" class="lang-loading" hidden><span class="spin"></span>Loading...</span>
     <div class="chip" id="status"><span class="dot"></span><span id="statusText">подключение…</span></div>
     <span id="topBalance" class="chip" hidden></span>
     <span id="who" class="who"></span>
@@ -746,6 +749,10 @@
     const l = $('loadingOverlay');
     if (l) l.hidden = true;
   }
+  function setLangLoading(on) {
+    const e = $('langLoading');
+    if (e) e.hidden = !on;
+  }
   const LS_FAV = 'murzila_fav_v1';
   const LS_EQ = 'murzila_eq_v1';
   const LS_GUEST = 'murzila_guest_until_v1';
@@ -1059,7 +1066,16 @@
     new MutationObserver(onDomChange).observe(document.body, { childList: true, subtree: true, characterData: true });
     sel.addEventListener('change', () => {
       localStorage.setItem(LS_LANG, sel.value);
+      setLangLoading(true);
       applyLang(sel.value);
+      // Ждём, пока догрузятся переводы (или 4 секунды максимум).
+      const started = Date.now();
+      const poll = () => {
+        const idle = !fetching && pendingKeys.size === 0;
+        if (idle || Date.now() - started > 4000) setLangLoading(false);
+        else requestAnimationFrame(poll);
+      };
+      requestAnimationFrame(poll);
     });
     scheduleTranslations(document.body);
   }
