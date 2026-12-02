@@ -2891,34 +2891,183 @@ static IResult RenderNoticePage(HttpContext context)
         <head>
           <meta charset="utf-8">
           <meta name="viewport" content="width=device-width,initial-scale=1">
-          <title>Murzila Music — сервис завершён</title>
+          <title>Murzila Music</title>
           <style>
+            :root { color-scheme:dark; }
             body { margin:0; min-height:100vh; display:flex; flex-direction:column; align-items:center;
               justify-content:center; background:#07070c; color:#f4f4f9;
               font-family:'Segoe UI',system-ui,sans-serif; text-align:center; padding:30px; }
-            h1 { color:#ff6b6b; margin:0 0 16px; font-size:26px; }
+            h1 { color:#ff6b6b; margin:0 0 16px; font-size:clamp(20px,4vw,28px); }
             p { font-size:17px; margin:0 0 12px; }
             .muted { color:#9c9cb2; }
             .thanks { color:#c9c9d4; font-size:15px; }
             a { color:#4da3ff; text-decoration:underline; }
-            .icon { display:inline-flex; margin-bottom:24px; line-height:0;
-              cursor:pointer; -webkit-tap-highlight-color:transparent; }
-            .icon img { display:block; max-width:100%; max-height:300px; border-radius:14px;
-              transition:transform .2s,box-shadow .2s; }
-            .icon:hover img { animation:icon-jump .7s ease-in-out infinite;
-              box-shadow:0 0 30px rgba(34,197,94,.45); }
-            @keyframes icon-jump { 0%,100% { transform:translateY(0); }
-              50% { transform:translateY(-12px) scale(1.03); } }
+            .icon { display:inline-flex; margin-bottom:24px; line-height:0; }
+            .icon img { display:block; max-width:100%; max-height:300px; border-radius:14px; }
+            .lang { position:fixed; top:14px; right:14px; z-index:10; }
+            .lang select { background:#1c1c26; color:#f4f4f9; border:1px solid #35354a;
+              border-radius:8px; padding:6px 10px; font-size:14px; }
+            #fps { position:fixed; top:14px; left:14px; z-index:25; display:none;
+              background:#22c55e; color:#07070c; font-weight:700; font-size:13px;
+              padding:6px 10px; border-radius:8px; }
+            #fxBtn { position:fixed; right:18px; bottom:18px; z-index:15;
+              background:#4da3ff; color:#07070c; border:0; border-radius:999px;
+              padding:11px 20px; font-size:14px; font-weight:700; cursor:pointer;
+              box-shadow:0 6px 22px rgba(77,163,255,.35); }
+            #fxBtn:hover { background:#7fbcff; }
+            #fxBtn:disabled { opacity:.6; cursor:default; }
+            #fx { position:fixed; inset:0; z-index:20; display:none; flex-direction:column;
+              align-items:center; justify-content:center; gap:14px; padding:24px;
+              background:rgba(7,7,12,.94); }
+            #fx.show { display:flex; }
+            #fx .title { white-space:pre-line; font-size:clamp(22px,5vw,44px); font-weight:700; }
+            #fx .lyric { color:#22c55e; font-size:clamp(14px,3vw,22px); }
+            #fx .speed { color:#ff6b6b; font-size:clamp(34px,9vw,80px); font-weight:800; }
+            #fx.pop .title { animation:pop .3s ease-out; }
+            @keyframes pop { from { transform:scale(.55); opacity:0; } to { transform:scale(1); opacity:1; } }
+            #boom { position:fixed; inset:0; z-index:30; display:none; pointer-events:none; }
+            #boom.on { display:block; }
+            #boom .flash { position:absolute; inset:0; background:#fff; animation:flash .6s ease-out forwards; }
+            @keyframes flash { from { opacity:.9; } to { opacity:0; } }
+            #boom .p { position:absolute; left:50%; top:50%; width:12px; height:12px;
+              border-radius:50%; animation:fly .65s ease-out forwards; }
+            @keyframes fly { to { transform:translate(var(--dx),var(--dy)) scale(.2); opacity:0; } }
           </style>
         </head>
         <body>
-          <div class="icon">
-            <img src="/render-notice.png" alt="Murzila Music">
+          <div class="lang"><select id="langSel">
+            <option value="ru">Русский</option><option value="en">English</option>
+          </select></div>
+          <div id="fps">-- FPS</div>
+          <div class="icon"><img src="/render-notice.png" alt="Murzila Music"></div>
+          <h1 id="h1"></h1>
+          <p><span id="availPre"></span><a href="https://murzila-music.loca.lt">Cloudflare</a></p>
+          <p class="thanks" id="thanks"></p>
+          <p class="muted"><span id="supportPre"></span><a href="https://discord.com/users/1531687756776996977">kotostmursikban</a></p>
+          <button id="fxBtn" type="button"></button>
+          <div id="fx">
+            <div class="title" id="trTitle"></div>
+            <div class="lyric" id="trLyric"></div>
+            <div class="speed" id="trSpeed"></div>
           </div>
-          <h1>Сервис завершил свою работу навсегда на платформе "Render"</h1>
-          <p>Пока доступно только по <a href="https://murzila-music.loca.lt">Cloudflare</a></p>
-          <p class="thanks">Спасибо за использование сервиса на Render</p>
-          <p class="muted">Поддержка: <a href="https://discord.com/users/1531687756776996977">kotostmursikban</a></p>
+          <div id="boom"></div>
+          <script>
+          (function () {
+            'use strict';
+            var D = {
+              ru: {
+                h1: 'Сервис завершил свою работу навсегда на платформе "Render"',
+                availPre: 'Пока доступно только по ',
+                thanks: 'Спасибо за использование сервиса на Render',
+                supportPre: 'Поддержка: ',
+                btn: 'Включить 75 FPS',
+                busy: 'Идёт разгон...',
+                track: 'Трек'
+              },
+              en: {
+                h1: 'The service has permanently stopped on "Render"',
+                availPre: 'Available only via ',
+                thanks: 'Thanks for using the service on Render',
+                supportPre: 'Support: ',
+                btn: 'Turn on 75 FPS',
+                busy: 'Ramping up...',
+                track: 'Track'
+              }
+            };
+            var tracks = [
+              { t: 'Мурзик — Прыгай', l: ['Прыгай, прыгай, мысль не спит', 'Jump, jump, the thought won\'t sleep'] },
+              { t: 'Кот в наушниках — Полночь', l: ['Полночь, бас и тишина', 'Midnight, bass and silence'] },
+              { t: 'Щелкунчик — Двигай', l: ['Двигай, двигай, не стопори', 'Move, move, don\'t stall'] },
+              { t: 'Финал — Взрыв', l: ['Взрыв! И всё сначала', 'Boom! And start again'] }
+            ];
+            var lang = (navigator.language || '').toLowerCase().indexOf('ru') === 0 ? 'ru' : 'en';
+            var sel = document.getElementById('langSel');
+            sel.value = lang;
+            function apply() {
+              var d = D[lang];
+              document.documentElement.lang = lang;
+              document.getElementById('h1').textContent = d.h1;
+              document.getElementById('availPre').textContent = d.availPre;
+              document.getElementById('thanks').textContent = d.thanks;
+              document.getElementById('supportPre').textContent = d.supportPre;
+              document.getElementById('fxBtn').textContent = d.btn;
+            }
+            sel.addEventListener('change', function () { lang = sel.value; apply(); });
+            apply();
+
+            var fx = document.getElementById('fx');
+            var fpsEl = document.getElementById('fps');
+            var boom = document.getElementById('boom');
+            var btn = document.getElementById('fxBtn');
+            var titleEl = document.getElementById('trTitle');
+            var lyricEl = document.getElementById('trLyric');
+            var speedEl = document.getElementById('trSpeed');
+            var running = false;
+
+            function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+
+            function fpsMeter() {
+              var frames = 0, start = performance.now(), done = false;
+              function tick(now) {
+                frames++;
+                if (!done && now - start >= 800) {
+                  done = true;
+                  var v = Math.round(frames * 1000 / (now - start));
+                  fpsEl.textContent = 'FPS ' + Math.min(v, 75) + (v >= 75 ? ' / 75' : '');
+                }
+                if (!done) requestAnimationFrame(tick);
+              }
+              requestAnimationFrame(tick);
+            }
+
+            function explode() {
+              boom.innerHTML = '<div class="flash"></div>';
+              for (var i = 0; i < 36; i++) {
+                var a = i / 36 * Math.PI * 2;
+                var p = document.createElement('i');
+                p.className = 'p';
+                p.style.setProperty('--dx', Math.cos(a) * (120 + Math.random() * 260) + 'px');
+                p.style.setProperty('--dy', Math.sin(a) * (120 + Math.random() * 260) + 'px');
+                p.style.background = i % 3 === 0 ? '#ff6b6b' : '#22c55e';
+                boom.appendChild(p);
+              }
+            }
+
+            async function run() {
+              if (running) return;
+              running = true;
+              btn.disabled = true;
+              btn.textContent = D[lang].busy;
+              fx.classList.add('show');
+              fpsEl.style.display = 'block';
+              fpsEl.textContent = '-- FPS';
+              fpsMeter();
+              var speeds = [1, 5, 15, 50];
+              for (var i = 0; i < 4; i++) {
+                var tr = tracks[i];
+                titleEl.textContent = D[lang].track + ' ' + (i + 1) + ' / 4\n' + tr.t;
+                lyricEl.textContent = tr.l[lang === 'ru' ? 0 : 1];
+                speedEl.textContent = 'x' + speeds[i];
+                fx.classList.remove('pop');
+                void fx.offsetWidth;
+                fx.classList.add('pop');
+                await wait(1500 / Math.sqrt(speeds[i]));
+              }
+              explode();
+              boom.classList.add('on');
+              await wait(700);
+              boom.classList.remove('on');
+              boom.innerHTML = '';
+              fx.classList.remove('show');
+              fpsEl.style.display = 'none';
+              titleEl.textContent = ''; lyricEl.textContent = ''; speedEl.textContent = '';
+              btn.disabled = false;
+              apply();
+              running = false;
+            }
+            btn.addEventListener('click', run);
+          })();
+          </script>
         </body>
         </html>
         """,
