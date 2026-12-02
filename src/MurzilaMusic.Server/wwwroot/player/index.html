@@ -314,9 +314,6 @@
       <button class="navitem" data-view="scanner">
         <svg viewBox="0 0 24 24"><path d="M12 3a4 4 0 0 1 4 4v5a4 4 0 0 1-8 0V7a4 4 0 0 1 4-4zm7 9a1 1 0 1 1 2 0 9 9 0 0 1-8 8.94V23h-2v-2.06A9 9 0 0 1 3 12a1 1 0 1 1 2 0 7 7 0 0 0 14 0z"/></svg>Сканер песен
       </button>
-      <button class="navitem" data-view="kassa">
-        <svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM6 9h12M6 13h8"/></svg>Murzila Kassa<span class="beta-tag">БЕТА</span>
-      </button>
       <button class="navitem" data-view="verify">
         <svg viewBox="0 0 24 24"><path d="M12 2l2.4 5 5.6.8-4 4 .9 5.7L12 15l-5 2.5.9-5.7-4-4L9.6 7z"/></svg>Статус артиста<span class="beta-tag">БЕТА</span>
       </button>
@@ -357,7 +354,6 @@
     <select id="langSelect" class="lang-select" title="Язык / Language"></select>
     <span id="langLoading" class="lang-loading" hidden><span class="spin"></span>Loading...</span>
     <div class="chip" id="status"><span class="dot"></span><span id="statusText">подключение…</span></div>
-    <span id="topBalance" class="chip" hidden></span>
     <span id="who" class="who"></span>
     <button class="btn" id="tfaBtn" title="Двухфакторная защита">2FA</button>
     <a class="btn" href="/api/token" title="API-ключи и токены">API</a>
@@ -374,7 +370,7 @@
       <div class="hero">
         <div class="eyebrow">ТВОЯ БИБЛИОТЕКА · ТОЛЬКО СВОЯ МУЗЫКА</div>
         <h1 id="heroTitle">Моя музыка</h1>
-        <p id="heroText">Слушай свои треки, тексты и обложки. Гостевой доступ — 5 часов, до 5000 треков. Треки длиннее 6 минут требуют входа и 5 ₽.</p>
+        <p id="heroText">Всё бесплатно: свои треки, тексты и обложки. Гость — 5 часов, до 5000 треков. Трек длиннее 6 минут — 5 ₽. Доступ ко всем длинным трекам — 10 ₽.</p>
         <div class="row">
           <button class="btn primary" id="heroPlay">Играть всё</button>
           <button class="btn" id="heroUpload">Добавить треки</button>
@@ -437,48 +433,6 @@
           <label class="chip" style="gap:6px"><input type="checkbox" id="scanSpeak" checked> Озвучить результат</label>
         </div>
         <div id="scanStatus" class="note" style="margin-top:14px">Готов.</div>
-      </div>
-    </section>
-
-    <!-- murzila kassa -->
-    <section class="view" id="view-kassa" hidden>
-      <div class="sectionhead"><h2>Murzila Kassa <span class="beta-tag">БЕТА</span></h2><span>внутренний баланс и подписки</span></div>
-      <div class="card" style="padding:22px;border-radius:16px">
-        <div class="sectionhead" style="margin-top:0"><h3 style="font-size:15px">Баланс</h3></div>
-        <div id="kassaBalance" class="lead">—</div>
-        <div id="kassaSubs" class="note" style="margin-top:8px"></div>
-        <div class="sectionhead" style="margin-top:18px"><h3 style="font-size:15px">Пополнить</h3></div>
-        <div class="row" style="display:flex;gap:9px;flex-wrap:wrap;align-items:center">
-          <input id="kassaAmount" class="input" type="number" min="1" max="10000" value="100" style="width:110px">
-          <span style="color:var(--muted);font-size:12px">₽ (1 ₽ = 100 копеек)</span>
-          <button class="btn primary" id="kassaTopup">Пополнить вручную</button>
-        </div>
-        <div class="sectionhead" style="margin-top:18px"><h3 style="font-size:15px">Подписки</h3></div>
-        <div class="row" style="display:flex;gap:9px;flex-wrap:wrap">
-          <button class="btn" data-plan="basic">Базов · 10 ₽/мес</button>
-          <button class="btn" data-plan="pro">Pro · 50 ₽/мес</button>
-          <button class="btn" data-plan="ultra">Ultra · 100 ₽/мес</button>
-        </div>
-        <div id="kassaStatus" class="note" style="margin-top:14px"></div>
-        <div class="sectionhead" style="margin-top:20px"><h3 style="font-size:15px">Настройки кассы</h3></div>
-        <div class="note" style="margin-top:0">
-          Murzila Kassa — внутренний баланс без реальных денег. пополнение вручную, подписки basic/pro/ultra.
-          Настройки сохраняются только в этом браузере.
-        </div>
-        <div class="switchline" style="margin-top:12px">
-          <span>Показывать баланс в шапке</span>
-          <button class="chipbtn" id="kassaShowBalance">Включено</button>
-        </div>
-        <div class="switchline">
-          <span>Запрашивать подтверждение перед пополнением</span>
-          <button class="chipbtn" id="kassaConfirmTopup">Выключено</button>
-        </div>
-        <div class="row" style="display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin-top:10px">
-          <label style="font-size:12px;color:var(--muted)">Сумма по умолчанию, ₽
-            <input id="kassaDefault" class="input" type="number" min="1" max="10000" value="100" style="width:100px">
-          </label>
-          <button class="btn" id="kassaSaveSettings">Сохранить настройки</button>
-        </div>
       </div>
     </section>
 
@@ -851,11 +805,11 @@
     'Свои треки, караоке, эквалайзер и API. Без чужих песен.':'Your tracks, karaoke, equalizer and API. No other artists songs.',
     'Все права защищены.':'All rights reserved.',
     'ТВОЯ БИБЛИОТЕКА · ТОЛЬКО СВОЯ МУЗЫКА':'YOUR LIBRARY · ONLY YOUR MUSIC',
-    'Слушай свои треки, тексты и обложки. Гостевой доступ — 5 часов, до 5000 треков. Треки длиннее 6 минут требуют входа и 5 ₽.':'Listen to your tracks, lyrics and covers. Guest access — 5 hours, up to 5000 tracks. Tracks longer than 6 minutes require sign in and 5 ₽.',
+    'Всё бесплатно: свои треки, тексты и обложки. Гость — 5 часов, до 5000 треков. Трек длиннее 6 минут — 5 ₽. Доступ ко всем длинным трекам — 10 ₽.':'Everything is free: your tracks, lyrics and covers. Guest — 5 hours, up to 5000 tracks. A track longer than 6 minutes — 5 ₽. Access to all long tracks — 10 ₽.',
     'Войди в аккаунт или добавь свои файлы — они появятся здесь и в приложении.':'Sign in or add your files — they will appear here and in the app.',
     'только с разрешения артиста':'only with the artist permission',
     'Настройки сохраняются в браузере. Эквалайзер работает после нажатия Play.':'Settings are saved in the browser. The equalizer works after you press Play.',
-    'Гостевой доступ — 5 часов, до 5000 треков. Треки длиннее 6 минут требуют входа и 5 ₽.':'Guest access — 5 hours, up to 5000 tracks. Tracks longer than 6 minutes require sign in and 5 ₽.',
+    'Гостевой доступ — 5 часов, до 5000 треков. Треки длиннее 6 минут требуют входа и 5 ₽.':'Guest — 5 hours, up to 5000 tracks. A track longer than 6 minutes — 5 ₽.',
     'трек':'track','трека':'tracks','треков':'tracks','альбомов':'albums',
     'исполнителей':'artists','кГц':'kHz','Гц':'Hz','дБ':'dB','Порт':'Port',
     'онлайн ·':'online ·','Готово, загружаю…':'Done, uploading…',
@@ -875,7 +829,16 @@
     'внутренний баланс и подписки':'internal balance and subscriptions',
     '⚠ Cервер перегружен, пожалуйста подождите или переключитесь на другой сервер автоматически':'⚠ Server is overloaded, please wait or it will switch to another server automatically',
     'К сожалению все сервера перегружены, пожалуйста подождите':'Unfortunately all servers are overloaded, please wait',
-    'Loading...':'Loading...'
+    'Loading...':'Loading...',
+    'Статус артиста':'Artist status','Сканер песен':'Song scanner','Эквалайзер':'Equalizer',
+    'Скачать треки':'Download tracks','Статистика':'Stats','Серверы и API':'Servers and API',
+    'Сейчас играет':'Now playing','Выбери трек':'Choose a track','Далее в очереди':'Up next',
+    'Гостевая библиотека':'Guest library','Моя музыка':'My music','Любимое':'Favorites',
+    'Очередь':'Queue','Чужие треки':'Other artists','Инструменты':'Tools','Недавние':'Recent',
+    '0 треков в библиотеке':'0 tracks in the library','Нет треков в библиотеке':'No tracks in the library',
+    'Войди в аккаунт или добавь свои файлы — они появятся здесь и в приложении.':'Sign in or add your files — they will appear here and in the app.',
+    'Свои треки, караоке, эквалайзер и API. Без чужих песен.':'Your tracks, karaoke, equalizer and API. No other artists songs.',
+    'Получить API-токен':'Get API token','© 2026 MursikT7 Corporation':'© 2026 MursikT7 Corporation'
   };
 
   let i18nCache = {};
@@ -911,7 +874,7 @@
     if (!root) return;
     if (root.nodeType === 3) {
       const parent = root.parentElement;
-      if (!root.nodeValue || !CYRILLIC.test(root.nodeValue) || !parent || parent.closest('script,style')) return;
+      if (!root.nodeValue || (!CYRILLIC.test(root.nodeValue) && !root.__i18nManaged) || !parent || parent.closest('script,style')) return;
       if (parent.closest(SKIP_TEXT)) {
         const src = originalText.has(root) ? originalText.get(root) : root.nodeValue;
         if (!DEFAULT_TEXTS.has(src.trim())) return;
@@ -921,7 +884,7 @@
     }
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
       acceptNode(n) {
-        if (!n.nodeValue || !CYRILLIC.test(n.nodeValue)) return NodeFilter.FILTER_REJECT;
+        if (!n.nodeValue || (!CYRILLIC.test(n.nodeValue) && !n.__i18nManaged)) return NodeFilter.FILTER_REJECT;
         const p = n.parentElement;
         if (!p || p.closest('script,style')) return NodeFilter.FILTER_REJECT;
         if (p.closest(SKIP_TEXT)) {
@@ -945,8 +908,16 @@
   function applyTo(root) {
     if (!root) return;
     textNodes(root, n => {
-      if (!originalText.has(n)) originalText.set(n, n.nodeValue);
-      const src = originalText.get(n);
+      if (!originalText.has(n)) {
+        originalText.set(n, n.nodeValue);
+        n.__i18nOriginal = n.nodeValue;
+        n.__i18nManaged = true;
+      } else if (n.__i18nOriginal === undefined) {
+        n.__i18nOriginal = originalText.get(n);
+        n.__i18nManaged = true;
+      }
+      // Всегда восстанавливаем из исходника, а не из текущего (уже переведённого) текста.
+      const src = n.__i18nOriginal || originalText.get(n);
       const out = lang === 'ru' ? src : translateString(src);
       if (out !== n.nodeValue) n.nodeValue = out;
     });
@@ -1036,6 +1007,9 @@
       } else if (m.type === 'characterData') {
         const n = m.target;
         if (n.nodeType === 3) {
+          // Текст, который уже переведён самим i18n, не считаем «новым оригиналом» —
+          // иначе при возврате на русский исходник уже не восстановить.
+          if (n.__i18nManaged) continue;
           const src = originalText.get(n);
           const expected = src === undefined ? null : (lang === 'ru' ? src : translateString(src));
           if (src === undefined || n.nodeValue !== expected) {
@@ -1333,7 +1307,6 @@
     if (name === 'download') renderDownload();
     if (name === 'stats') loadStats();
     if (name === 'servers') loadServers();
-    if (name === 'kassa') loadKassa();
     if (name === 'verify') loadVerify();
     $('main').scrollTop = 0;
   }
@@ -1365,7 +1338,7 @@
     $('heroBadge').textContent = state.tracks.length + ' ' + word(state.tracks.length) + ' в библиотеке';
     $('heroTitle').textContent = state.guest ? 'Гостевая библиотека' : 'Моя музыка';
     $('heroText').textContent = state.guest
-      ? 'Гостевой доступ — 5 часов, до 5000 треков. Треки длиннее 6 минут требуют входа и 5 ₽.'
+      ? 'Всё бесплатно: свои треки, тексты и обложки. Гость — 5 часов, до 5000 треков. Трек длиннее 6 минут — 5 ₽. Доступ ко всем длинным трекам — 10 ₽.'
       : 'Слушай свои треки, тексты и обложки. Всё, что добавлено в приложении, сразу появляется здесь.';
     $('empty').classList.toggle('hidden', list.length > 0);
     document.querySelector('#view-tracks .table').classList.toggle('hidden', list.length === 0);
@@ -2168,64 +2141,6 @@
     $('serversStatus').textContent = health.ok ? 'API работает' : 'API не отвечает';
   }
   $('serversRefresh').addEventListener('click', loadServers);
-
-  /* ---------- murzila kassa ---------- */
-  function money(minor) { return (Number(minor || 0) / 100).toFixed(2) + ' ₽'; }
-  async function loadKassa() {
-    const r = await api('/api/kassa/balance');
-    if (!r.ok || !r.data) { $('kassaBalance').textContent = 'Нужно войти в аккаунт.'; return; }
-    $('kassaBalance').textContent = 'Баланс: ' + money(r.data.amountMinor);
-    const tb = $('topBalance');
-    if (tb && kassaSettings.showBalance) { tb.textContent = money(r.data.amountMinor); tb.hidden = false; }
-    const subs = r.data.subscriptions || [];
-    $('kassaSubs').textContent = subs.length
-      ? 'Подписки: ' + subs.map(s => s.plan + ' до ' + String(s.expiresAt).slice(0, 10)).join(', ')
-      : 'Активных подписок нет.';
-  }
-  $('kassaTopup').addEventListener('click', async () => {
-    const rub = Math.max(1, Number($('kassaAmount').value) || 0);
-    if (kassaSettings.confirmTopup && !confirm('Пополнить баланс на ' + rub + ' ₽?')) return;
-    const r = await api('/api/kassa/topup', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ amountMinor: rub * 100 })
-    });
-    $('kassaStatus').textContent = r.ok ? 'Баланс пополнен на ' + money(r.data.amountMinor) + '.'
-      : (r.data && r.data.error) || 'Не удалось пополнить.';
-    loadKassa();
-  });
-  document.querySelectorAll('[data-plan]').forEach(b => b.addEventListener('click', async () => {
-    const r = await api('/api/kassa/subscribe', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ plan: b.dataset.plan })
-    });
-    $('kassaStatus').textContent = r.ok ? 'Подписка ' + b.dataset.plan + ' активна до ' +
-      String(r.data.expiresAt).slice(0, 10) + '.'
-      : (r.data && r.data.error) || 'Не удалось оформить подписку.';
-    loadKassa();
-  }));
-
-  /* ---------- настройки кассы (локально в браузере) ---------- */
-  const LS_KASSA = 'murzila_kassa_settings_v1';
-  let kassaSettings = { showBalance: false, confirmTopup: false, defaultAmount: 100 };
-  try { Object.assign(kassaSettings, JSON.parse(localStorage.getItem(LS_KASSA) || '{}') || {}); } catch { }
-  function saveKassaSettings() {
-    try { localStorage.setItem(LS_KASSA, JSON.stringify(kassaSettings)); } catch { }
-    $('kassaShowBalance').textContent = kassaSettings.showBalance ? 'Включено' : 'Выключено';
-    $('kassaConfirmTopup').textContent = kassaSettings.confirmTopup ? 'Включено' : 'Выключено';
-    $('kassaAmount').value = kassaSettings.defaultAmount;
-    const b = $('topBalance');
-    if (b) b.hidden = !kassaSettings.showBalance;
-    scheduleTranslations(document.body);
-  }
-  $('kassaShowBalance').addEventListener('click', () => { kassaSettings.showBalance = !kassaSettings.showBalance; saveKassaSettings(); });
-  $('kassaConfirmTopup').addEventListener('click', () => { kassaSettings.confirmTopup = !kassaSettings.confirmTopup; saveKassaSettings(); });
-  $('kassaSaveSettings').addEventListener('click', () => {
-    kassaSettings.defaultAmount = Math.max(1, Math.min(10000, Number($('kassaDefault').value) || 100));
-    saveKassaSettings();
-    $('kassaStatus').textContent = 'Настройки сохранены.';
-    scheduleTranslations($('kassaStatus'));
-  });
-  saveKassaSettings();
 
   /* ---------- artist verification ---------- */
   let verifyType = null;

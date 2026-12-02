@@ -2509,10 +2509,8 @@ app.MapPost("/api/auth/logout", async (HttpContext context, Db database) =>
 app.MapGet("/api/tariffs", () => Results.Json(new[]
 {
     new { id = 0, name = "Бесплатный", price = 0 },
-    new { id = 5, name = "Разовый доступ", price = 5 },
-    new { id = 50, name = "Про", price = 50 },
-    new { id = 105, name = "Премиум", price = 105 },
-    new { id = 200, name = "Ультра", price = 200 }
+    new { id = 5, name = "Трек длиннее 6 минут", price = 5 },
+    new { id = 10, name = "Премиум — все длинные треки", price = 10 }
 }));
 
 app.MapPost("/api/payments/create", async (PaymentRequest request, HttpContext context,
@@ -2521,7 +2519,7 @@ app.MapPost("/api/payments/create", async (PaymentRequest request, HttpContext c
     var user = await FindUserAsync(database, context);
     if (user is null) return Results.Unauthorized();
 
-    decimal amount = request.Tariff switch { 5 => 5m, 50 => 50m, 105 => 105m, 200 => 200m, _ => 0m };
+    decimal amount = request.Tariff switch { 5 => 5m, 10 => 10m, _ => 0m };
     if (amount <= 0) return Results.BadRequest(new { error = "Неизвестный тариф." });
 
     string id = Guid.NewGuid().ToString("N");
