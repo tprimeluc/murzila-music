@@ -2901,11 +2901,27 @@ static IResult RenderNoticePage(HttpContext context)
             .muted { color:#9c9cb2; }
             .thanks { color:#c9c9d4; font-size:15px; }
             a { color:#4da3ff; text-decoration:underline; }
-            img { max-width:100%; max-height:300px; border-radius:14px; margin-bottom:24px; }
+            .icon { display:inline-flex; flex-direction:column; align-items:center; margin-bottom:24px;
+              cursor:pointer; -webkit-tap-highlight-color:transparent; }
+            .icon img { max-width:100%; max-height:300px; border-radius:14px; }
+            .viz { display:flex; align-items:flex-end; justify-content:center; gap:5px;
+              height:0; opacity:0; overflow:hidden; transition:height .2s,opacity .2s,margin-top .2s; }
+            .icon:hover .viz { height:38px; opacity:1; margin-top:12px; }
+            .bar { width:7px; height:7px; background:#22c55e; border-radius:3px; }
+            .icon:hover .bar { animation:viz-jump .55s ease-in-out infinite alternate; }
+            .icon:hover .bar:nth-child(2) { animation-delay:.10s; }
+            .icon:hover .bar:nth-child(3) { animation-delay:.20s; }
+            .icon:hover .bar:nth-child(4) { animation-delay:.30s; }
+            .icon:hover .bar:nth-child(5) { animation-delay:.15s; }
+            .icon:hover .bar:nth-child(6) { animation-delay:.25s; }
+            @keyframes viz-jump { from { height:6px; } to { height:36px; } }
           </style>
         </head>
         <body>
-          <img src="/render-notice.png" alt="Murzila Music">
+          <div class="icon">
+            <img src="/render-notice.png" alt="Murzila Music">
+            <div class="viz"><i class="bar"></i><i class="bar"></i><i class="bar"></i><i class="bar"></i><i class="bar"></i><i class="bar"></i></div>
+          </div>
           <h1>Сервис завершил свою работу навсегда на платформе "Render"</h1>
           <p>Пока доступно только по <a href="https://murzila-music.loca.lt">Cloudflare</a></p>
           <p class="thanks">Спасибо за использование сервиса на Render</p>
