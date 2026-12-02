@@ -8,6 +8,7 @@ if ($registry) {
     foreach ($name in @(
         'SMTP_HOST', 'SMTP_PORT', 'SMTP_USER', 'SMTP_PASSWORD', 'SMTP_FROM', 'SMTP_SSL',
         'MURZILA_SERVER_URL', 'MURZILA_BIND_URL', 'MURZILA_BOT_KEY',
+        'MURZILA_DB', 'MURZILA_CLOUD_DIR',
         'MURZILA_ADMIN_TOKEN', 'MURZILA_ALLOW_TEST_PAYMENTS', 'MURZILA_SELF_REFUND',
         'MURZILA_ADMIN_EMAIL', 'YOOKASSA_SHOP_ID', 'YOOKASSA_SECRET_KEY',
         'MURZILA_RECOGNIZE_PROVIDER', 'MURZILA_RECOGNIZE_KEY'
@@ -17,6 +18,13 @@ if ($registry) {
         }
     }
 }
+
+# Постоянное хранилище на отдельном диске — данные не теряются при перезапуске.
+$data = 'D:\timoh\murzila-data'
+if (-not (Test-Path $data)) { New-Item -ItemType Directory -Path $data -Force | Out-Null }
+if (-not (Test-Path (Join-Path $data 'Cloud'))) { New-Item -ItemType Directory -Path (Join-Path $data 'Cloud') -Force | Out-Null }
+[Environment]::SetEnvironmentVariable('MURZILA_DB', (Join-Path $data 'server.db'), 'Process')
+[Environment]::SetEnvironmentVariable('MURZILA_CLOUD_DIR', (Join-Path $data 'Cloud'), 'Process')
 
 Set-Location $root
 & (Join-Path $PSScriptRoot 'start-server.ps1')

@@ -692,6 +692,19 @@
 <script>
 (() => {
   "use strict";
+
+  // Render больше не используется: показываем сообщение вместо плеера.
+  if (location.hostname.indexOf('onrender.com') >= 0) {
+    document.body.innerHTML =
+      '<div style="min-height:100vh;display:grid;place-items:center;background:#07070c;color:#f4f4f9;' +
+      'font-family:Segoe UI,system-ui,sans-serif;text-align:center;padding:30px">' +
+      '<div><h1 style="color:#ff6b6b;margin:0 0 14px">Сервис завершил свою работу на платформе "Render"</h1>' +
+      '<p style="font-size:18px;margin:0 0 10px">Ожидайте разработки на другой платформе.</p>' +
+      '<p style="color:#9c9cb2">Поддержка: <a style="color:#22c55e" href="https://discord.com/users/1531687756776996977">' +
+      'kotostmursikban</a></p></div></div>';
+    document.title = 'Murzila Music — сервис завершён';
+    return;
+  }
   const $ = id => document.getElementById(id);
   const audio = $('audio');
   function setLoading(text, percent) {
