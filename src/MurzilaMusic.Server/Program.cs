@@ -2918,7 +2918,7 @@ static IResult RenderNoticePage(HttpContext context)
             #fxBtn:disabled { opacity:.6; cursor:default; }
             #fx { position:fixed; inset:0; z-index:20; display:none; flex-direction:column;
               align-items:center; justify-content:center; gap:14px; padding:24px;
-              background:rgba(7,7,12,.94); }
+              background:#07070c; }
             #fx.show { display:flex; }
             #fx .title { white-space:pre-line; font-size:clamp(22px,5vw,44px); font-weight:700; }
             #fx .lyric { color:#22c55e; font-size:clamp(14px,3vw,22px); }
