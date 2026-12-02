@@ -93,6 +93,20 @@ app.Use(async (context, next) =>
 
 app.UseCors();
 app.UseResponseCompression();
+
+// На Render любой .html (в том числе прямой /player/index.html) отдаём только уведомлением:
+// код плеера вообще не покидает сервер. На своём хостинге (loca.lt / cc.cd) всё работает как раньше.
+app.Use(async (context, next) =>
+{
+    if (context.Request.Host.Host.Contains("onrender.com", StringComparison.OrdinalIgnoreCase)
+        && context.Request.Path.Value?.EndsWith(".html", StringComparison.OrdinalIgnoreCase) == true)
+    {
+        await RenderNoticePage(context).ExecuteAsync(context);
+        return;
+    }
+    await next();
+});
+
 app.UseStaticFiles(new StaticFileOptions
 {
     OnPrepareResponse = ctx =>
@@ -2855,11 +2869,51 @@ static UserDto ToUserDto(UserRow user) => new()
 /// </summary>
 static IResult HtmlPage(HttpContext context, IWebHostEnvironment env, string path)
 {
+    // На Render отдаём только страницу-уведомление: никакого кода плеера.
+    if (context.Request.Host.Host.Contains("onrender.com", StringComparison.OrdinalIgnoreCase))
+        return RenderNoticePage(context);
     var file = env.WebRootFileProvider.GetFileInfo(path);
     if (!file.Exists) return Results.NotFound("Страница не найдена: " + path);
     context.Response.Headers.CacheControl = "no-store, no-cache, must-revalidate";
     context.Response.Headers.Pragma = "no-cache";
     return Results.Stream(file.CreateReadStream(), "text/html; charset=utf-8");
+}
+
+/// <summary>Страница-уведомление для Render: только картинка, текст и ссылки — без кода плеера.</summary>
+static IResult RenderNoticePage(HttpContext context)
+{
+    context.Response.Headers.CacheControl = "no-store, no-cache, must-revalidate";
+    context.Response.Headers.Pragma = "no-cache";
+    return Results.Text(
+        """
+        <!doctype html>
+        <html lang="ru">
+        <head>
+          <meta charset="utf-8">
+          <meta name="viewport" content="width=device-width,initial-scale=1">
+          <title>Murzila Music — сервис завершён</title>
+          <style>
+            body { margin:0; min-height:100vh; display:flex; flex-direction:column; align-items:center;
+              justify-content:center; background:#07070c; color:#f4f4f9;
+              font-family:'Segoe UI',system-ui,sans-serif; text-align:center; padding:30px; }
+            h1 { color:#ff6b6b; margin:0 0 16px; font-size:26px; }
+            p { font-size:17px; margin:0 0 12px; }
+            .muted { color:#9c9cb2; }
+            .thanks { color:#c9c9d4; font-size:15px; }
+            a { color:#4da3ff; text-decoration:underline; }
+            img { max-width:100%; max-height:300px; border-radius:14px; margin-bottom:24px; }
+          </style>
+        </head>
+        <body>
+          <img src="/render-notice.png" alt="Murzila Music">
+          <h1>Сервис завершил свою работу навсегда на платформе "Render"</h1>
+          <p>Пока доступно только по <a href="https://murzila-music.loca.lt">Cloudflare</a></p>
+          <p class="thanks">Спасибо за использование сервиса на Render</p>
+          <p class="muted">Поддержка: <a href="https://discord.com/users/1531687756776996977">kotostmursikban</a></p>
+        </body>
+        </html>
+        """,
+        "text/html; charset=utf-8");
 }
 
 /// <summary>Genius как второй источник текста: публичный поиск + страница песни.</summary>
