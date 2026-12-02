@@ -2901,28 +2901,19 @@ static IResult RenderNoticePage(HttpContext context)
             .muted { color:#9c9cb2; }
             .thanks { color:#c9c9d4; font-size:15px; }
             a { color:#4da3ff; text-decoration:underline; }
-            .icon { position:relative; display:inline-flex; margin-bottom:24px; line-height:0;
+            .icon { display:inline-flex; margin-bottom:24px; line-height:0;
               cursor:pointer; -webkit-tap-highlight-color:transparent; }
-            .icon img { display:block; max-width:100%; max-height:300px; border-radius:14px; }
-            .viz { position:absolute; left:12%; right:12%; bottom:3%; height:17%;
-              display:flex; align-items:flex-end; justify-content:space-between; gap:3%;
-              pointer-events:none; }
-            .bar { flex:1; height:7px; background:#f4f4f9; border-radius:3px 3px 1px 1px;
-              transition:background .2s; }
-            .icon:hover .bar { background:#22c55e; animation:viz-jump .55s ease-in-out infinite alternate; }
-            .icon:hover .bar:nth-child(2) { animation-delay:.10s; }
-            .icon:hover .bar:nth-child(3) { animation-delay:.20s; }
-            .icon:hover .bar:nth-child(4) { animation-delay:.30s; }
-            .icon:hover .bar:nth-child(5) { animation-delay:.15s; }
-            .icon:hover .bar:nth-child(6) { animation-delay:.25s; }
-            .icon:hover .bar:nth-child(7) { animation-delay:.05s; }
-            @keyframes viz-jump { from { height:7px; } to { height:100%; } }
+            .icon img { display:block; max-width:100%; max-height:300px; border-radius:14px;
+              transition:transform .2s,box-shadow .2s; }
+            .icon:hover img { animation:icon-jump .7s ease-in-out infinite;
+              box-shadow:0 0 30px rgba(34,197,94,.45); }
+            @keyframes icon-jump { 0%,100% { transform:translateY(0); }
+              50% { transform:translateY(-12px) scale(1.03); } }
           </style>
         </head>
         <body>
           <div class="icon">
             <img src="/render-notice.png" alt="Murzila Music">
-            <div class="viz"><i class="bar"></i><i class="bar"></i><i class="bar"></i><i class="bar"></i><i class="bar"></i><i class="bar"></i><i class="bar"></i></div>
           </div>
           <h1>Сервис завершил свою работу навсегда на платформе "Render"</h1>
           <p>Пока доступно только по <a href="https://murzila-music.loca.lt">Cloudflare</a></p>
