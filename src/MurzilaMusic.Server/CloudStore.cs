@@ -27,6 +27,9 @@ public sealed class CloudTrackMeta
     /// <summary>Артист сам разрешил другим слушать этот трек в Murzila Music.</summary>
     public bool AllowExternal { get; set; }
 
+    /// <summary>Артист разрешил другим скачивать этот трек.</summary>
+    public bool AllowDownload { get; set; }
+
     /// <summary>В тексте/названии есть нецензурная лексика.</summary>
     public bool IsExplicit { get; set; }
 
@@ -78,6 +81,7 @@ public sealed class CloudStore
                 HasVideo INTEGER NOT NULL DEFAULT 0,
                 HasLyrics INTEGER NOT NULL DEFAULT 0,
                 AllowExternal INTEGER NOT NULL DEFAULT 0,
+                AllowDownload INTEGER NOT NULL DEFAULT 0,
                 IsExplicit INTEGER NOT NULL DEFAULT 0,
                 Is18Plus INTEGER NOT NULL DEFAULT 0,
                 PRIMARY KEY (UserId, Id)
@@ -86,7 +90,7 @@ public sealed class CloudStore
         await command.ExecuteNonQueryAsync();
 
         // База уже могла быть создана старой версией — добавляем колонки без потери данных.
-        foreach (string column in new[] { "AllowExternal", "IsExplicit", "Is18Plus" })
+        foreach (string column in new[] { "AllowExternal", "AllowDownload", "IsExplicit", "Is18Plus" })
         {
             try
             {
@@ -141,7 +145,7 @@ public sealed class CloudStore
         await using var command = connection.CreateCommand();
         command.CommandText = """
             SELECT Id, Title, Artist, Album, DurationSeconds, AddedAt, UpdatedAt, FileSize, FileName,
-                   HasCover, HasVideo, HasLyrics, AllowExternal, IsExplicit, Is18Plus
+                   HasCover, HasVideo, HasLyrics, AllowExternal, AllowDownload, IsExplicit, Is18Plus
             FROM CloudTracks WHERE UserId=$user ORDER BY AddedAt DESC
             """;
         command.Parameters.AddWithValue("$user", userId);
@@ -155,7 +159,7 @@ public sealed class CloudStore
                 AddedAt = reader.GetString(5), UpdatedAt = reader.GetString(6),
                 FileSize = reader.GetInt64(7), FileName = reader.GetString(8),
                 HasCover = reader.GetInt32(9) != 0, HasVideo = reader.GetInt32(10) != 0,
-                HasLyrics = reader.GetInt32(11) != 0, AllowExternal = reader.GetInt32(12) != 0,
+                HasLyrics = reader.GetInt32(11) != 0, AllowExternal = reader.GetInt32(12) != 0, AllowDownload = reader.GetInt32(13) != 0,
                 IsExplicit = reader.GetInt32(13) != 0, Is18Plus = reader.GetInt32(14) != 0
             });
         }
@@ -169,7 +173,7 @@ public sealed class CloudStore
         await using var command = connection.CreateCommand();
         command.CommandText = """
             SELECT Id, Title, Artist, Album, DurationSeconds, AddedAt, UpdatedAt, FileSize, FileName,
-                   HasCover, HasVideo, HasLyrics, AllowExternal, IsExplicit, Is18Plus
+                   HasCover, HasVideo, HasLyrics, AllowExternal, AllowDownload, IsExplicit, Is18Plus
             FROM CloudTracks WHERE UserId=$user AND Id=$id
             """;
         command.Parameters.AddWithValue("$user", userId);
@@ -183,7 +187,7 @@ public sealed class CloudStore
             AddedAt = reader.GetString(5), UpdatedAt = reader.GetString(6),
             FileSize = reader.GetInt64(7), FileName = reader.GetString(8),
             HasCover = reader.GetInt32(9) != 0, HasVideo = reader.GetInt32(10) != 0,
-            HasLyrics = reader.GetInt32(11) != 0, AllowExternal = reader.GetInt32(12) != 0,
+            HasLyrics = reader.GetInt32(11) != 0, AllowExternal = reader.GetInt32(12) != 0, AllowDownload = reader.GetInt32(13) != 0,
             IsExplicit = reader.GetInt32(13) != 0, Is18Plus = reader.GetInt32(14) != 0
         };
     }
@@ -210,7 +214,7 @@ public sealed class CloudStore
                 AddedAt = reader.GetString(6), UpdatedAt = reader.GetString(7),
                 FileSize = reader.GetInt64(8), FileName = reader.GetString(9),
                 HasCover = reader.GetInt32(10) != 0, HasVideo = reader.GetInt32(11) != 0,
-                HasLyrics = reader.GetInt32(12) != 0, AllowExternal = true
+                HasLyrics = reader.GetInt32(12) != 0, AllowExternal = true, AllowDownload = reader.GetInt32(13) != 0
             }));
         return result;
     }
@@ -223,7 +227,7 @@ public sealed class CloudStore
         await using var command = connection.CreateCommand();
         command.CommandText = """
             SELECT UserId, Id, Title, Artist, Album, DurationSeconds, AddedAt, UpdatedAt, FileSize, FileName,
-                   HasCover, HasVideo, HasLyrics, IsExplicit, Is18Plus
+                   HasCover, HasVideo, HasLyrics, AllowDownload, IsExplicit, Is18Plus
             FROM CloudTracks WHERE Id=$id AND AllowExternal=1 LIMIT 1
             """;
         command.Parameters.AddWithValue("$id", safeId);
@@ -236,19 +240,20 @@ public sealed class CloudStore
             AddedAt = reader.GetString(6), UpdatedAt = reader.GetString(7),
             FileSize = reader.GetInt64(8), FileName = reader.GetString(9),
             HasCover = reader.GetInt32(10) != 0, HasVideo = reader.GetInt32(11) != 0,
-            HasLyrics = reader.GetInt32(12) != 0, AllowExternal = true,
-            IsExplicit = reader.GetInt32(13) != 0, Is18Plus = reader.GetInt32(14) != 0
+            HasLyrics = reader.GetInt32(12) != 0, AllowExternal = true, AllowDownload = reader.GetInt32(13) != 0,
+            IsExplicit = reader.GetInt32(14) != 0, Is18Plus = reader.GetInt32(15) != 0
         });
     }
 
     /// <summary>Артист включает или выключает доступ к своему треку для других слушателей.</summary>
-    public async Task<bool> SetSharedAsync(string userId, string id, bool allowed)
+    public async Task<bool> SetSharedAsync(string userId, string id, bool allowed, bool allowDownload = false)
     {
         string safeId = SafeId(id);
         await using var connection = _db.Open();
         await using var command = connection.CreateCommand();
-        command.CommandText = "UPDATE CloudTracks SET AllowExternal=$flag WHERE UserId=$user AND Id=$id";
+        command.CommandText = "UPDATE CloudTracks SET AllowExternal=$flag, AllowDownload=$dl WHERE UserId=$user AND Id=$id";
         command.Parameters.AddWithValue("$flag", allowed ? 1 : 0);
+        command.Parameters.AddWithValue("$dl", allowDownload ? 1 : 0);
         command.Parameters.AddWithValue("$user", userId);
         command.Parameters.AddWithValue("$id", safeId);
         return await command.ExecuteNonQueryAsync() > 0;
@@ -331,7 +336,7 @@ public sealed class CloudStore
                 DurationSeconds=excluded.DurationSeconds, AddedAt=excluded.AddedAt,
                 UpdatedAt=excluded.UpdatedAt, FileSize=excluded.FileSize, FileName=excluded.FileName,
                 HasCover=excluded.HasCover, HasVideo=excluded.HasVideo, HasLyrics=excluded.HasLyrics,
-                AllowExternal=excluded.AllowExternal, IsExplicit=excluded.IsExplicit, Is18Plus=excluded.Is18Plus
+                AllowExternal=excluded.AllowExternal, AllowDownload=excluded.AllowDownload, IsExplicit=excluded.IsExplicit, Is18Plus=excluded.Is18Plus
             """;
         command.Parameters.AddWithValue("$user", userId);
         command.Parameters.AddWithValue("$id", meta.Id);
@@ -348,6 +353,7 @@ public sealed class CloudStore
         command.Parameters.AddWithValue("$video", hasVideo ? 1 : 0);
         command.Parameters.AddWithValue("$lyrics", hasLyrics ? 1 : 0);
         command.Parameters.AddWithValue("$shared", meta.AllowExternal ? 1 : 0);
+        command.Parameters.AddWithValue("$dl", meta.AllowDownload ? 1 : 0);
         command.Parameters.AddWithValue("$explicit", meta.IsExplicit ? 1 : 0);
         command.Parameters.AddWithValue("$plus18", meta.Is18Plus ? 1 : 0);
         await command.ExecuteNonQueryAsync();

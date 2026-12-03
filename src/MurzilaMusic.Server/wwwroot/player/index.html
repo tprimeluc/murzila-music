@@ -275,7 +275,10 @@
   .stat:hover,.srv:hover,.card:hover{transform:translateY(-3px);border-color:rgba(34,211,110,.35)}
   input[type=range]::-webkit-slider-thumb{opacity:.9}
 
-</style>
+  .dlallow{display:inline-flex;align-items:center;gap:4px;font-size:10px;color:var(--muted);cursor:pointer;max-width:86px;line-height:1.1}
+  .dlallow input{accent-color:#22c55e;cursor:pointer;margin:0}
+  .dlallow:hover{color:#f4f4f9}
+  </style>
 <link rel="stylesheet" href="/theme.css">
 <script src="/theme.js"></script>
 </head>
@@ -305,7 +308,7 @@
         <svg viewBox="0 0 24 24"><path d="M4 6h12v2H4zm0 5h12v2H4zm0 5h8v2H4zm14-9h2v10l-5-3v-2l3 2z"/></svg>Очередь
       </button>
       <button class="navitem" data-view="shared">
-        <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 2c1.5 0 2.9.4 4.1 1.1-.7 1.3-1.1 2.8-1.1 4.4 0 .5 0 1 .1 1.4-1.9-1-4-1.6-6.2-1.7.9-1.7 1.4-3.5 1.5-5.2H12zm-4 1.8c-.2 1.6-.7 3.2-1.5 4.6-1.9-.2-3.7.2-5.2 1.1A8 8 0 0 1 8 5.8zM4.3 12c1-.5 2.1-.7 3.3-.7.4 1.8 1 3.5 1.9 5-1.3.6-2.4 1.5-3.3 2.6a8 8 0 0 1-1.9-6.9zM12 20c-1.5 0-2.9-.4-4.1-1.1.7-1.3 1.1-2.8 1.1-4.4 0-.5 0-1-.1-1.4 1.9 1 4 1.6 6.2 1.7-.9 1.7-1.4 3.5-1.5 5.2H12zm4-1.8c.2-1.6.7-3.2 1.5-4.6 1.9.2 3.7-.2 5.2-1.1A8 8 0 0 1 16 18.2zm3.7-6.2c-1 .5-2.1.7-3.3.7-.4-1.8-1-3.5-1.9-5 1.3-.6 2.4-1.5 3.3-2.6a8 8 0 0 1 1.9 6.9z"/></svg>Чужие треки<span class="count" id="navShared">0</span>
+        <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 2c1.5 0 2.9.4 4.1 1.1-.7 1.3-1.1 2.8-1.1 4.4 0 .5 0 1 .1 1.4-1.9-1-4-1.6-6.2-1.7.9-1.7 1.4-3.5 1.5-5.2H12zm-4 1.8c-.2 1.6-.7 3.2-1.5 4.6-1.9-.2-3.7.2-5.2 1.1A8 8 0 0 1 8 5.8zM4.3 12c1-.5 2.1-.7 3.3-.7.4 1.8 1 3.5 1.9 5-1.3.6-2.4 1.5-3.3 2.6a8 8 0 0 1-1.9-6.9zM12 20c-1.5 0-2.9-.4-4.1-1.1.7-1.3 1.1-2.8 1.1-4.4 0-.5 0-1-.1-1.4 1.9 1 4 1.6 6.2 1.7-.9 1.7-1.4 3.5-1.5 5.2H12zm4-1.8c.2-1.6.7-3.2 1.5-4.6 1.9.2 3.7-.2 5.2-1.1A8 8 0 0 1 16 18.2zm3.7-6.2c-1 .5-2.1.7-3.3.7-.4-1.8-1-3.5-1.9-5 1.3-.6 2.4-1.5 3.3-2.6a8 8 0 0 1 1.9 6.9z"/></svg>Скачать чужие треки<span class="count" id="navShared">0</span>
       </button>
       <div class="navcap">Инструменты</div>
       <button class="navitem" data-view="karaoke">
@@ -395,10 +398,11 @@
 
     <!-- чужие треки по разрешению артиста -->
     <section class="view" id="view-shared" hidden>
-      <div class="sectionhead"><h2>Чужие треки</h2><span>только с разрешения артиста</span></div>
+      <div class="sectionhead"><h2>Скачать чужие треки</h2><span>доступно всем слушателям</span></div>
       <p style="color:var(--muted);font-size:12.5px;line-height:1.6;margin:0 0 16px">
-        Здесь треки других пользователей Murzila Music. Они появляются только если артист сам включил
-        «Разрешить другим слушать мой трек». Никаких чужих каталогов и сторонних источников.
+        Здесь треки других пользователей Murzila Music. Слушать их может каждый — выбор «слушать или нет»
+        убран. Скачивание доступно, только если артист поставил галочку «Разрешить скачивать людям трек».
+        Форматы перебираются по очереди: wav, ogg, mp3, m4a, flac, aac, opus, webm.
       </p>
       <div id="sharedList"></div>
     </section>
@@ -758,7 +762,7 @@
   const BUILTIN_EN = {
     'Вход':'Sign in','Регистрация':'Register','Сброс':'Reset','Войти':'Sign in','Добавить':'Add',
     'Выйти':'Sign out','Моя музыка':'My music','Любимое':'Favorites','Очередь':'Queue',
-    'Чужие треки':'Other artists','Караоке':'Karaoke','Эквалайзер':'Equalizer',
+    'Чужие треки':'Download other tracks','Скачать чужие треки':'Download other tracks','Караоке':'Karaoke','Эквалайзер':'Equalizer',
     'Скачать треки':'Download tracks','Статистика':'Stats','Серверы и API':'Servers and API',
     'Поиск по трекам':'Search tracks','Играть всё':'Play all','Добавить треки':'Add tracks',
     'Пока пусто':'Nothing here yet','Библиотека':'Library','Инструменты':'Tools','Недавние':'Recent',
@@ -853,7 +857,7 @@
     'Скачать треки':'Download tracks','Статистика':'Stats','Серверы и API':'Servers and API',
     'Сейчас играет':'Now playing','Выбери трек':'Choose a track','Далее в очереди':'Up next',
     'Гостевая библиотека':'Guest library','Моя музыка':'My music','Любимое':'Favorites',
-    'Очередь':'Queue','Чужие треки':'Other artists','Инструменты':'Tools','Недавние':'Recent',
+    'Очередь':'Queue','Чужие треки':'Download other tracks','Скачать чужие треки':'Download other tracks','Инструменты':'Tools','Недавние':'Recent',
     '0 треков в библиотеке':'0 tracks in the library','Нет треков в библиотеке':'No tracks in the library',
     'Войди в аккаунт или добавь свои файлы — они появятся здесь и в приложении.':'Sign in or add your files — they will appear here and in the app.',
     'Свои треки, караоке, эквалайзер и API. Без чужих песен.':'Your tracks, karaoke, equalizer and API. No other artists songs.',
@@ -1257,7 +1261,7 @@
   function renderShared() {
     const box = $('sharedList');
     if (!state.shared.length) {
-      box.innerHTML = '<div class="empty"><h3>Пока нет чужих треков</h3><p>Артисты сами включают доступ к своим трекам — здесь появятся только такие.</p></div>';
+      box.innerHTML = '<div class="empty"><h3>Пока нет чужих треков</h3><p>Треки появляются, когда артисты открывают к ним доступ. Слушать их может каждый.</p></div>';
       return;
     }
     box.innerHTML = '';
@@ -1271,22 +1275,28 @@
       code.textContent = t.artist + (t.album ? ' · ' + t.album : '');
       txt.append(b, code);
       const dur = document.createElement('span'); dur.className = 'qd'; dur.textContent = fmt(t.duration);
-      const play = document.createElement('button'); play.className = 'btn small'; play.textContent = 'Играть';
+      const play = document.createElement('button'); play.className = 'btn small'; play.textContent = 'Слушать';
       play.addEventListener('click', () => playTrack(t));
       row.append(txt, dur, play);
+      if (t.allowDownload) {
+        const get = document.createElement('button'); get.className = 'btn small'; get.textContent = 'Скачать';
+        get.addEventListener('click', () => downloadTrack(t));
+        row.append(get);
+      }
       box.append(row);
     });
   }
 
-  async function toggleShared(t) {
+  async function toggleDownload(allowed, t) {
     if (!t || t.shared) return;
     const r = await api('/api/music/shared/' + safeId(t.id), {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ allowed: !t.allowExternal })
+      body: JSON.stringify({ allowed: allowed, allowDownload: allowed })
     });
     if (!r.ok) { toast((r.data && r.data.error) || 'Не удалось изменить доступ'); return; }
-    t.allowExternal = !t.allowExternal;
-    toast(t.allowExternal ? 'Трек доступен другим слушателям' : 'Доступ для других закрыт', true);
+    t.allowExternal = true;
+    t.allowDownload = allowed;
+    toast(allowed ? 'Люди могут скачивать этот трек' : 'Скачивание трека закрыто', true);
     applyFilter();
   }
 
@@ -1424,11 +1434,13 @@
       dl.className = 'iconbtn'; dl.innerHTML = downloadSvg(); dl.title = 'Скачать';
       dl.addEventListener('click', e => { e.stopPropagation(); downloadTrack(t); });
 
-      const sh = document.createElement('button');
-      sh.className = 'iconbtn' + (t.allowExternal ? ' on' : '');
-      sh.innerHTML = globeSvg();
-      sh.title = t.allowExternal ? 'Закрыть доступ для других' : 'Разрешить другим слушать (я артист)';
-      sh.addEventListener('click', e => { e.stopPropagation(); toggleShared(t); });
+      const sh = document.createElement('label');
+      sh.className = 'dlallow';
+      sh.title = 'Разрешить скачивать людям трек';
+      sh.innerHTML = '<input type="checkbox"' + (t.allowDownload ? ' checked' : '') + '>' +
+        '<span>Разрешить скачивать людям трек</span>';
+      sh.addEventListener('click', e => e.stopPropagation());
+      sh.querySelector('input').addEventListener('change', e => toggleDownload(e.target.checked, t));
 
       const del = document.createElement('button');
       del.className = 'iconbtn del'; del.innerHTML = trashSvg(); del.title = 'Удалить трек';
@@ -2046,14 +2058,25 @@
   }
 
   /* ---------- download ---------- */
-  function downloadTrack(t) {
+  const FORMATS = ['wav', 'ogg', 'mp3', 'm4a', 'flac', 'aac', 'opus', 'webm'];
+  async function downloadTrack(t) {
     if (!t) { toast('Сначала выбери трек'); return; }
-    if (t.shared) { toast('Чужие треки скачивать нельзя — только свои'); return; }
-    const a = document.createElement('a');
-    a.href = withToken('/api/music/files/' + safeId(t.id) + '?download=1');
-    a.download = (t.artist ? t.artist + ' - ' : '') + t.title;
-    document.body.append(a); a.click(); a.remove();
-    toast('Скачивание: ' + t.title, true);
+    if (t.shared && !t.allowDownload) { toast('Артист не разрешил скачивать этот трек'); return; }
+    toast('Пробую форматы: ' + FORMATS.join(', '), true);
+    for (const fmt of FORMATS) {
+      const url = withToken('/api/music/files/' + safeId(t.id) + '?download=1&fmt=' + fmt);
+      try {
+        const r = await fetch(url, { method: 'GET', headers: { 'Range': 'bytes=0-0' } });
+        if (!r.ok && r.status !== 206) continue;
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = (t.artist ? t.artist + ' - ' : '') + t.title + '.' + fmt;
+        document.body.append(a); a.click(); a.remove();
+        toast('Скачивание: ' + t.title + ' (' + fmt + ')', true);
+        return;
+      } catch (e) { /* пробуем следующий формат */ }
+    }
+    toast('Не удалось скачать ни в одном формате', false);
   }
   function renderDownload() {
     const box = $('downloadList');

@@ -246,7 +246,7 @@ app.MapGet("/api/music/library", async (HttpContext context, Db database, ApiSer
         tracks.Add(new
         {
             t.Id, t.Title, t.Artist, t.Album, t.DurationSeconds, t.FileSize, t.FileName,
-            t.HasCover, t.HasVideo, t.HasLyrics, t.AllowExternal, t.IsExplicit, t.Is18Plus,
+            t.HasCover, t.HasVideo, t.HasLyrics, t.AllowExternal, t.AllowDownload, t.IsExplicit, t.Is18Plus,
             streamUrl = "/api/music/files/" + t.Id,
             coverUrl = "/api/music/cover/" + t.Id
         });
@@ -338,7 +338,7 @@ app.MapGet("/api/music/shared", async (HttpContext context, Db database, ApiServ
         {
             x.Track.Id, x.Track.Title, x.Track.Artist, x.Track.Album,
             x.Track.DurationSeconds, x.Track.FileSize,
-            x.Track.IsExplicit, x.Track.Is18Plus,
+            x.Track.IsExplicit, x.Track.Is18Plus, x.Track.AllowDownload,
             streamUrl = "/api/music/shared/files/" + x.Track.Id,
             kind = "shared"
         })
@@ -346,7 +346,7 @@ app.MapGet("/api/music/shared", async (HttpContext context, Db database, ApiServ
 });
 
 app.MapGet("/api/music/shared/files/{trackId}", async (HttpContext context, Db database,
-    ApiService apiService, CloudStore cloud, string trackId) =>
+    ApiService apiService, CloudStore cloud, string trackId, string? fmt = null) =>
 {
     var owner = await ResolveMusicOwnerAsync(context, database, apiService);
     if (owner.UserId is null)
@@ -369,9 +369,9 @@ app.MapPost("/api/music/shared/{trackId}", async (SetSharedRequest request, stri
     if (await IsGuestTokenAsync(database, ReadToken(context)))
         return Results.Json(new { error = "Гостевой режим не может менять доступ к трекам." }, statusCode: 403);
 
-    bool ok = await cloud.SetSharedAsync(owner.UserId, trackId, request.Allowed);
+    bool ok = await cloud.SetSharedAsync(owner.UserId, trackId, true, request.AllowDownload);
     if (!ok) return Results.NotFound(new { error = "Свой трек не найден." });
-    return Results.Ok(new { trackId, allowed = request.Allowed });
+    return Results.Ok(new { trackId, allowed = true, allowDownload = request.AllowDownload });
 });
 
 app.MapGet("/api/music/track/{trackId}", async (HttpContext context, Db database, ApiService apiService, CloudStore cloud, string trackId) =>

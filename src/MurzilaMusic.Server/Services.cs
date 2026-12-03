@@ -21,7 +21,7 @@ public sealed record VerifyCodeRequest(string Email, string Code);
 public sealed record LoginCodeRequest(string Email, string Password);
 public sealed record ForgotRequest(string Email);
 public sealed record ResetPasswordRequest(string Email, string Code, string NewPassword);
-public sealed record SetSharedRequest(bool Allowed);
+public sealed record SetSharedRequest(bool Allowed, bool AllowDownload = false);
 public sealed record TwoFactorVerifyRequest(string Email, string Code);
 public sealed record ConfirmTotpRequest(string Code);
 public sealed record SetTwoFactorMethodRequest(string Method);
