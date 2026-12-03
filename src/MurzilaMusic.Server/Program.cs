@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.Globalization;
 using System.Net;
 using System.Net.Http;
@@ -242,7 +242,7 @@ app.MapGet("/api/music/library", async (HttpContext context, Db database, ApiSer
 
     var tracks = new List<object>();
     var list = await cloud.ListAsync(owner.UserId);
-    foreach (var t in list.Take(5000))
+    foreach (var t in list.Take(300))
         tracks.Add(new
         {
             t.Id, t.Title, t.Artist, t.Album, t.DurationSeconds, t.FileSize, t.FileName,
@@ -259,14 +259,14 @@ app.MapGet("/api/music/files/{trackId}", async (HttpContext context, Db database
     if (owner.UserId is null)
         return Results.Json(new { error = "Murzila-Music API: нужен токен (Bearer, ?token= или вход на сайте)." }, statusCode: 401);
 
-    // Гость: сессия 5 часов, но треки длиннее 6 минут требуют входа и оплаты 5 ₽.
+    // Гость: сессия 5 часов, треки длиннее 5 минут требуют входа и оплаты 5 ₽.
     if (await IsGuestTokenAsync(database, ReadToken(context)))
     {
         var gm = await cloud.FindAsync(owner.UserId, trackId);
-        if (gm is not null && gm.DurationSeconds > 360)
+        if (gm is not null && gm.DurationSeconds > 300)
             return Results.Json(new
             {
-                error = "Треки длиннее 6 минут доступны после входа. Стоимость прослушивания — 5 ₽.",
+                error = "Треки длиннее 5 минут доступны после входа. Стоимость прослушивания — 5 ₽.",
                 paywall = true, price = 5
             }, statusCode: 402);
     }
@@ -1613,7 +1613,7 @@ app.MapPost("/api/web/guest", async (HttpContext context, Db database) =>
         await command.ExecuteNonQueryAsync();
     }
     SignInCookie(context, token);
-    return Results.Ok(new { token, guest = true, expiresAt = expires, maxTracks = 5000, minutes = 300, hours = 5, name = user.Name });
+    return Results.Ok(new { token, guest = true, expiresAt = expires, maxTracks = 300, minutes = 300, hours = 5, name = user.Name });
 });
 
 app.MapGet("/api/web/session-token", async (HttpContext context, Db database) =>
@@ -2523,7 +2523,7 @@ app.MapPost("/api/auth/logout", async (HttpContext context, Db database) =>
 app.MapGet("/api/tariffs", () => Results.Json(new[]
 {
     new { id = 0, name = "Бесплатный", price = 0 },
-    new { id = 5, name = "Трек длиннее 6 минут", price = 5 },
+    new { id = 5, name = "Трек длиннее 5 минут", price = 5 },
     new { id = 10, name = "Премиум — все длинные треки", price = 10 }
 }));
 
@@ -2925,6 +2925,45 @@ static IResult RenderNoticePage(HttpContext context)
             #fx .speed { color:#ff6b6b; font-size:clamp(34px,9vw,80px); font-weight:800; }
             #fx.pop .title { animation:pop .3s ease-out; }
             @keyframes pop { from { transform:scale(.55); opacity:0; } to { transform:scale(1); opacity:1; } }
+            .cloud { position:fixed; z-index:14; cursor:pointer; user-select:none;
+              padding:9px 16px; border-radius:999px; color:#f4f4f9; font-size:14px;
+              background:linear-gradient(135deg,#26304a,#1a2238); border:1px solid #3a4a70;
+              box-shadow:0 6px 18px rgba(0,0,0,.4); animation:float 4s ease-in-out infinite; }
+            .cloud:hover { filter:brightness(1.3); }
+            @keyframes float { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-9px); } }
+            #confirm { position:fixed; inset:0; z-index:40; display:none; align-items:center;
+              justify-content:center; background:rgba(7,7,12,.88); }
+            #confirm.show { display:flex; }
+            #confirm .box { background:#14141d; border:1px solid #35354a; border-radius:16px;
+              padding:26px 30px; text-align:center; max-width:420px; }
+            #confirm .box h2 { margin:0 0 10px; font-size:22px; }
+            #confirm .box p { color:#9c9cb2; }
+            #confirm .row { display:flex; gap:12px; justify-content:center; margin-top:18px; }
+            #confirm button { border:0; border-radius:999px; padding:10px 22px; font-weight:700;
+              font-size:14px; cursor:pointer; }
+            #confirmYes { background:#ff6b6b; color:#07070c; }
+            #confirmNo { background:#2a2a38; color:#f4f4f9; }
+            #chaos { position:fixed; inset:0; z-index:35; display:none; overflow:hidden;
+              background:#07070c; }
+            #chaos.on { display:block; }
+            #chaos .ct { position:absolute; color:#f4f4f9; font-size:13px; padding:5px 9px;
+              border-radius:8px; background:#14141d; border:1px solid #35354a;
+              white-space:nowrap; will-change:transform; }
+            #chaos .ct b { color:#22c55e; }
+            #chaos .ct i { color:#ff6b6b; font-style:normal; }
+            #chaos .speed { position:fixed; left:50%; top:50%; transform:translate(-50%,-50%);
+              z-index:36; font-size:clamp(60px,16vw,160px); font-weight:900; color:#ff6b6b;
+              text-shadow:0 0 30px rgba(255,107,107,.7); pointer-events:none; }
+            #chaos .fire { position:absolute; pointer-events:none; border-radius:50% 50% 20% 20%;
+              background:radial-gradient(circle at 50% 70%,#fff3a0,#ff8c00 45%,#ff2d00 75%,transparent); }
+            #chaos .smoke { position:absolute; pointer-events:none; border-radius:50%;
+              background:rgba(120,120,130,.35); }
+            #chaos .shock { position:fixed; left:50%; top:50%; width:20px; height:20px;
+              margin:-10px; border:4px solid #fff; border-radius:50%; pointer-events:none;
+              animation:shock 1s ease-out forwards; }
+            @keyframes shock { to { transform:scale(90); opacity:0; border-width:1px; } }
+            #chaos .flash { position:fixed; inset:0; background:#fff; pointer-events:none;
+              animation:flash .5s ease-out forwards; }
             #boom { position:fixed; inset:0; z-index:30; display:none; pointer-events:none; }
             #boom.on { display:block; }
             #boom .flash { position:absolute; inset:0; background:#fff; animation:flash .6s ease-out forwards; }
@@ -2944,6 +2983,9 @@ static IResult RenderNoticePage(HttpContext context)
           <p><span id="availPre"></span><a href="https://murzila-music.loca.lt">Cloudflare</a></p>
           <p class="thanks" id="thanks"></p>
           <p class="muted"><span id="supportPre"></span><a href="https://discord.com/users/1531687756776996977">kotostmursikban</a></p>
+          <div class="cloud" style="top:22%;left:12%">Хаос</div>
+          <div class="cloud" style="top:30%;right:10%">Взрыв</div>
+          <div class="cloud" style="bottom:26%;left:18%">Треки x50</div>
           <button id="fxBtn" type="button"></button>
           <div id="fx">
             <div class="title" id="trTitle"></div>
@@ -2951,6 +2993,8 @@ static IResult RenderNoticePage(HttpContext context)
             <div class="speed" id="trSpeed"></div>
           </div>
           <div id="boom"></div>
+          <div id="confirm"><div class="box"><h2>Ты уверен?</h2><p>Намечается хаос: до 50 треков, скорость до x10, огонь и взрыв.</p><div class="row"><button id="confirmYes" type="button">Да</button><button id="confirmNo" type="button">Нет</button></div></div></div>
+          <div id="chaos"></div>
           <script>
           (function () {
             'use strict';
@@ -2962,7 +3006,7 @@ static IResult RenderNoticePage(HttpContext context)
                 supportPre: 'Поддержка: ',
                 btn: 'Включить 75 FPS',
                 busy: 'Идёт разгон...',
-                track: 'Трек'
+                track: 'Трек', sure: 'Ты уверен?', warn: 'Намечается хаос: до 50 треков, скорость до x10, огонь и взрыв.', yes: 'Да', no: 'Нет'
               },
               en: {
                 h1: 'The service has permanently stopped on "Render"',
@@ -2971,7 +3015,7 @@ static IResult RenderNoticePage(HttpContext context)
                 supportPre: 'Support: ',
                 btn: 'Turn on 75 FPS',
                 busy: 'Ramping up...',
-                track: 'Track'
+                track: 'Track', sure: 'Are you sure?', warn: 'Chaos ahead: up to 50 tracks, speed to x10, fire and explosion.', yes: 'Yes', no: 'No'
               }
             };
             var tracks = [
@@ -2991,6 +3035,10 @@ static IResult RenderNoticePage(HttpContext context)
               document.getElementById('thanks').textContent = d.thanks;
               document.getElementById('supportPre').textContent = d.supportPre;
               document.getElementById('fxBtn').textContent = d.btn;
+              document.querySelector('#confirm h2').textContent = d.sure;
+              document.querySelector('#confirm p').textContent = d.warn;
+              document.getElementById('confirmYes').textContent = d.yes;
+              document.getElementById('confirmNo').textContent = d.no;
             }
             sel.addEventListener('change', function () { lang = sel.value; apply(); });
             apply();
@@ -3065,6 +3113,155 @@ static IResult RenderNoticePage(HttpContext context)
               apply();
               running = false;
             }
+            // --- Chaos mode ---
+            var chaos = document.getElementById('chaos');
+            var confirmBox = document.getElementById('confirm');
+            var pendingChaos = false;
+            document.querySelectorAll('.cloud').forEach(function (c) {
+              c.addEventListener('click', function () {
+                pendingChaos = true;
+                confirmBox.classList.add('show');
+              });
+            });
+            document.getElementById('confirmNo').addEventListener('click', function () {
+              pendingChaos = false;
+              confirmBox.classList.remove('show');
+            });
+            document.getElementById('confirmYes').addEventListener('click', function () {
+              confirmBox.classList.remove('show');
+              if (pendingChaos) { pendingChaos = false; startChaos(); }
+            });
+
+            var audioCtx = null;
+            function beep(freq, dur, type, vol) {
+              try {
+                audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+                var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+                o.type = type || 'square';
+                o.frequency.setValueAtTime(freq, audioCtx.currentTime);
+                g.gain.setValueAtTime(vol || 0.05, audioCtx.currentTime);
+                g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
+                o.connect(g); g.connect(audioCtx.destination);
+                o.start(); o.stop(audioCtx.currentTime + dur);
+              } catch (e) { }
+            }
+            function noise(dur, vol) {
+              try {
+                audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+                var len = Math.floor(audioCtx.sampleRate * dur);
+                var buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+                var d = buf.getChannelData(0);
+                for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+                var s = audioCtx.createBufferSource(), g = audioCtx.createGain();
+                s.buffer = buf; g.gain.value = vol || 0.15;
+                s.connect(g); g.connect(audioCtx.destination); s.start();
+              } catch (e) { }
+            }
+            function boomSound() { noise(1.8, 0.35); beep(70, 1.6, 'sawtooth', 0.2); }
+
+            function firework() {
+              var x = 20 + Math.random() * 60, y = 20 + Math.random() * 50;
+              for (var i = 0; i < 8; i++) {
+                var f = document.createElement('i');
+                f.className = 'fire';
+                f.style.left = x + '%'; f.style.top = y + '%';
+                f.style.width = (10 + Math.random() * 22) + 'px';
+                f.style.height = (18 + Math.random() * 30) + 'px';
+                f.style.animation = 'fly .9s ease-out forwards';
+                f.style.setProperty('--dx', (Math.random() - .5) * 260 + 'px');
+                f.style.setProperty('--dy', -80 - Math.random() * 180 + 'px');
+                chaos.appendChild(f);
+                setTimeout(function (el) { return function () { el.remove(); }; }(f), 950);
+              }
+              for (var j = 0; j < 5; j++) {
+                var s = document.createElement('i');
+                s.className = 'smoke';
+                s.style.left = x + '%'; s.style.top = y + '%';
+                s.style.width = (20 + Math.random() * 30) + 'px';
+                s.style.height = s.style.width;
+                s.style.animation = 'fly 1.4s ease-out forwards';
+                s.style.setProperty('--dx', (Math.random() - .5) * 180 + 'px');
+                s.style.setProperty('--dy', -120 - Math.random() * 120 + 'px');
+                chaos.appendChild(s);
+                setTimeout(function (el) { return function () { el.remove(); }; }(s), 1450);
+              }
+              beep(400 + Math.random() * 500, .25, 'triangle', .05);
+            }
+
+            function chaosEvent() {
+              var f = document.createElement('i'); f.className = 'fire';
+              f.style.left = (10 + Math.random() * 80) + '%';
+              f.style.top = (10 + Math.random() * 80) + '%';
+              f.style.width = '90px'; f.style.height = '120px';
+              f.style.animation = 'fly .8s ease-out forwards';
+              f.style.setProperty('--dx', (Math.random() - .5) * 300 + 'px');
+              f.style.setProperty('--dy', (Math.random() - .5) * 300 + 'px');
+              chaos.appendChild(f);
+              setTimeout(function () { f.remove(); }, 850);
+              noise(.3, .12);
+            }
+
+            var chaosNames = ['Мурзик','Кот','Щелкунчик','Финал','Взрыв','Радио','Танк','Топор','Космос','Душ','Барабан','Сигнал','Пожар','Мотор','Флеш','Гром'];
+            function startChaos() {
+              if (chaos.classList.contains('on')) return;
+              chaos.classList.add('on');
+              fpsEl.style.display = 'block'; fpsMeter();
+              var speedEl = document.createElement('div');
+              speedEl.className = 'speed';
+              chaos.appendChild(speedEl);
+              var tiles = [];
+              var count = 0;
+              var timer = setInterval(function () {
+                count = Math.min(50, count + 1);
+                var speed = Math.min(10, 1 + count * 0.2);
+                speedEl.textContent = 'x' + (Math.round(speed * 10) / 10);
+                tiles.forEach(function (t) {
+                  t.el.innerHTML = '<b>' + t.name + ' — трек ' + (t.num + 1) + '</b> <i>x' +
+                    (Math.round(speed * 10) / 10) + '</i>';
+                });
+                while (tiles.length < count) {
+                  var el = document.createElement('div');
+                  el.className = 'ct';
+                  var name = chaosNames[tiles.length % chaosNames.length];
+                  el.innerHTML = '<b>' + name + ' — трек ' + (tiles.length + 1) + '</b> ' +
+                    '<i>x' + (Math.round(speed * 10) / 10) + '</i>';
+                  chaos.appendChild(el);
+                  tiles.push({ el: el, name: name, num: tiles.length,
+                    x: Math.random() * 90, y: Math.random() * 90,
+                    vx: (Math.random() - .5) * 3, vy: (Math.random() - .5) * 3 });
+                  beep(300 + tiles.length * 17, .06, 'square', .03);
+                }
+                firework();
+                if (count % 7 === 0) chaosEvent();
+                if (count >= 50) finishChaos();
+              }, 1000);
+              var move = setInterval(function () {
+                tiles.forEach(function (t) {
+                  t.x += t.vx; t.y += t.vy;
+                  if (t.x < 0 || t.x > 92) t.vx *= -1;
+                  if (t.y < 0 || t.y > 92) t.vy *= -1;
+                  t.el.style.transform = 'translate(' + t.x + 'vw,' + t.y + 'vh) rotate(' +
+                    (t.x % 12 - 6) + 'deg)';
+                });
+              }, 60);
+              function finishChaos() {
+                clearInterval(timer); clearInterval(move);
+                var flash = document.createElement('i'); flash.className = 'flash';
+                chaos.appendChild(flash);
+                var shock = document.createElement('i'); shock.className = 'shock';
+                chaos.appendChild(shock);
+                boomSound();
+                for (var k = 0; k < 6; k++) setTimeout(firework, k * 120);
+                setTimeout(function () {
+                  chaos.classList.remove('on');
+                  chaos.innerHTML = '';
+                  tiles = [];
+                  fpsEl.style.display = 'none';
+                  apply();
+                }, 2600);
+              }
+            }
+
             btn.addEventListener('click', run);
           })();
           </script>
