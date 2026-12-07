@@ -1,0 +1,29 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Интернет Вызов</title><style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{height:100vh;background:radial-gradient(circle at 50% 30%,#16233a,#07070c 70%);
+color:#f4f4f9;font-family:'Segoe UI',system-ui,sans-serif;display:flex;flex-direction:column;
+align-items:center;justify-content:center;text-align:center;overflow:hidden}
+.ava{width:130px;height:130px;border-radius:50%;background:#1c2740;display:grid;place-items:center;
+font-size:56px;animation:pulse 1.4s ease-in-out infinite;box-shadow:0 0 40px rgba(77,163,255,.4)}
+@keyframes pulse{50%{transform:scale(1.1);box-shadow:0 0 80px rgba(77,163,255,.8)}}
+h1{font-size:30px;margin-top:30px}
+.who{font-size:22px;color:#4da3ff;margin-top:8px}
+.mail{color:#9c9cb2;margin-top:6px}
+.row{margin-top:50px;display:flex;gap:22px}
+button{border:0;border-radius:999px;width:74px;height:74px;font-size:30px;color:#07070c;font-weight:700;cursor:pointer}
+.ok{background:#22c55e}.no{background:#ff6b6b}
+</style></head><body>
+<div class="ava">✆</div>
+<h1>Интернет Вызов</h1>
+<div class="who" id="who">—</div>
+<div class="mail" id="mail">—</div>
+<div class="row"><button class="ok" onclick="document.body.innerHTML='<h1 style=margin:auto>Вызов принят</h1>';document.body.style.display='grid'">✓</button>
+<button class="no" onclick="location.href='about:blank'">✕</button></div>
+<script>
+var q=new URLSearchParams(location.search);
+document.getElementById('who').textContent=q.get('from')||'murzila@mail.ru';
+document.getElementById('mail').textContent='Входящий вызов по Wi-Fi';
+try{navigator.vibrate&&navigator.vibrate([500,200,500,200,500]);}catch(e){}
+</script></body></html>

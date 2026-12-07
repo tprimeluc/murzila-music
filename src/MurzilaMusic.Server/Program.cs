@@ -145,6 +145,10 @@ app.MapGet("/", (HttpContext context, IWebHostEnvironment env) =>
     var host = context.Request.Host.Host;
     string path = host.Contains("filesharing", StringComparison.OrdinalIgnoreCase)
         ? "/filesharing/index.html"
+        : host.Contains("generator", StringComparison.OrdinalIgnoreCase)
+            ? "/generator/index.html"
+        : host.Contains("corp", StringComparison.OrdinalIgnoreCase)
+            ? "/corp/index.html"
         : host.Contains("mursik-corp", StringComparison.OrdinalIgnoreCase)
             ? "/landing/index.html"
             : "/player/index.html";
@@ -2519,6 +2523,70 @@ app.MapPost("/api/auth/logout", async (HttpContext context, Db database) =>
     }
     return Results.Ok();
 });
+
+string GeneratorQueueFile = Path.Combine(
+    Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Murzila", "mursikt7_queue.json");
+List<object> LoadGeneratorQueue()
+{
+    try
+    {
+        if (File.Exists(GeneratorQueueFile))
+            return JsonSerializer.Deserialize<List<object>>(File.ReadAllText(GeneratorQueueFile)) ?? new List<object>();
+    }
+    catch { }
+    return new List<object>();
+}
+
+app.MapGet("/api/generator/name", (int len, string hard, string digits, string lang) =>
+{
+    string[] ru = { "Мурзик", "Кот", "Звук", "Гений", "Басс", "Ритм", "Свет", "Импульс", "Волна", "Код" };
+    string[] en = { "Kot", "Murz", "Pulse", "Wave", "Beat", "Neon", "Flash", "Storm", "Echo", "Nova" };
+    var rnd = new Random();
+    var pool = lang == "en" ? en : ru;
+    int max = hard == "easy" ? 5 : hard == "hard" ? 14 : 8;
+    int n = Math.Clamp(len, 3, max);
+    string name = pool[rnd.Next(pool.Length)];
+    if (digits != "n") name += rnd.Next(1, 10000);
+    if (hard == "hard") name += (char)('A' + rnd.Next(26)) + (char)('A' + rnd.Next(26));
+    while (name.Length < n) name += (char)('a' + rnd.Next(26));
+    return Results.Json(new { name = name[..Math.Min(n, name.Length)] });
+});
+
+app.MapGet("/api/generator/ai", (string name) =>
+{
+    var q = LoadGeneratorQueue();
+    bool skip = q.Count == 0;
+    string[] ads = { "MursikT7 Generator — имя за секунду", "Murzila Music — свои треки",
+        "Скоро: браузер MursBrow в январе 2027", "Скоро: RTL7 Chat 16 февраля 2027" };
+    var rnd = new Random();
+    return Results.Json(new {
+        name = string.IsNullOrWhiteSpace(name) ? "Mursik" : name,
+        ad = ads[rnd.Next(ads.Length)],
+        queue = q.Count,
+        waitMin = skip ? 0 : q.Count * 7,
+        noQueue = skip,
+        number = "#" + rnd.Next(10000, 99999),
+        at = DateTime.Now.ToString("HH:mm:ss")
+    });
+});
+
+app.MapPost("/api/generator/queue", async (HttpContext context) =>
+{
+    var q = LoadGeneratorQueue();
+    string name;
+    try
+    {
+        var body = await JsonDocument.ParseAsync(context.Request.Body);
+        name = body.RootElement.TryGetProperty("name", out var p) ? p.GetString() ?? "" : "";
+    }
+    catch { name = ""; }
+    if (string.IsNullOrWhiteSpace(name)) name = "Mursik" + new Random().Next(1000);
+    q.Add(new { name, at = DateTime.Now.ToString("HH:mm:ss") });
+    File.WriteAllText(GeneratorQueueFile, JsonSerializer.Serialize(q));
+    Console.WriteLine("[PC NOTIFY] Новый в очереди: " + name + " · позиция " + q.Count);
+    return Results.Json(new { queue = q.Count, waitMin = q.Count * 7, name });
+});
+
 
 app.MapGet("/api/tariffs", () => Results.Json(new[]
 {

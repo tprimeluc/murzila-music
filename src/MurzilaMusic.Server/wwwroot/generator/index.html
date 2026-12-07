@@ -1,0 +1,39 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MursikT7 Generator</title><style>
+body{margin:0;min-height:100vh;background:#07070c;color:#f4f4f9;font-family:'Segoe UI',system-ui,sans-serif;padding:26px}
+h1{font-size:30px;margin:0 0 4px}.sub{color:#9c9cb2;margin-bottom:22px}
+.card{background:#14141d;border:1px solid #35354a;border-radius:14px;padding:18px;margin-bottom:14px;max-width:760px}
+input,select{background:#0d0d14;color:#f4f4f9;border:1px solid #35354a;border-radius:8px;padding:10px 12px;margin:4px}
+button{background:#4da3ff;color:#07070c;border:0;border-radius:8px;padding:10px 18px;font-weight:700;cursor:pointer}
+pre{white-space:pre-wrap;color:#22c55e;font-size:14px}
+a{color:#4da3ff}
+</style></head><body>
+<h1>MursikT7 Generator</h1>
+<div class="sub">Генератор имён, рекламы и очереди · <a href="http://mursikt7-corp.loca.lt">Главная корпорации</a></div>
+<div class="card"><h3>Генератор имени</h3>
+<input id="len" type="number" min="3" max="14" value="8" placeholder="символов">
+<select id="hard"><option value="easy">легкий</option><option value="medium" selected>сложный</option><option value="hard">очень сложный</option></select>
+<select id="digits"><option value="y">с цифрами</option><option value="n">без цифр</option></select>
+<select id="lang"><option value="ru">RU</option><option value="en">EN</option></select>
+<button id="gen">Сгенерировать</button>
+<pre id="out"></pre></div>
+<div class="card"><h3>ИИ-очередь (объявление)</h3>
+<input id="name" placeholder="название своё" value="Mursik">
+<button id="ai">Узнать очередь</button><pre id="aiout"></pre></div>
+<div class="card"><h3>Очередь</h3><input id="qname" placeholder="имя в очередь"><button id="qadd">Встать в очередь</button><pre id="qout"></pre></div>
+<script>
+async function j(u,o){const r=await fetch(u,o);return r.json()}
+document.getElementById('gen').onclick=async()=>{
+const p=new URLSearchParams({len:document.getElementById('len').value,hard:document.getElementById('hard').value,
+digits:document.getElementById('digits').value,lang:document.getElementById('lang').value});
+const d=await j('/api/generator/name?'+p);document.getElementById('out').textContent=d.name||d.error;};
+document.getElementById('ai').onclick=async()=>{
+const n=document.getElementById('name').value.trim();
+const d=await j('/api/generator/ai?name='+encodeURIComponent(n));
+document.getElementById('aiout').textContent=JSON.stringify(d,null,2);};
+document.getElementById('qadd').onclick=async()=>{
+const n=document.getElementById('qname').value.trim();
+const d=await j('/api/generator/queue',{method:'POST',headers:{'Content-Type':'application/json'},
+body:JSON.stringify({name:n})});document.getElementById('qout').textContent=JSON.stringify(d,null,2);};
+</script></body></html>
