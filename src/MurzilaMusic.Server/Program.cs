@@ -2556,8 +2556,44 @@ app.MapGet("/api/generator/name", (int len, string hard, string digits, string l
     return Results.Json(new { name = name[..Math.Min(n, name.Length)] });
 });
 
-app.MapGet("/api/generator/ai", (string name) =>
+// --- MurzAI / Generator safety: moderация + лимиты (152-ФЗ, контроль расходов) ---
+HashSet<string> GenBanned = new(StringComparer.OrdinalIgnoreCase)
 {
+    "убий","убить","убийство","насили","изнасил","нацист","фашист","экстремизм",
+    "террор","наркот","героин","кокаин","самоубий","суицид","порно","педофил",
+    "взлом","взломать","ddos","вирус","троян","утечка","паспорт","карта","cvv"
+};
+
+bool GenAllowed(string text)
+{
+    if (string.IsNullOrWhiteSpace(text)) return true;
+    if (text.Length > 120) return false;
+    foreach (var w in GenBanned)
+        if (text.Contains(w, StringComparison.OrdinalIgnoreCase)) return false;
+    // только буквы/цифры/пробелы/дефис — никаких скриптов и инъекций
+    return text.All(c => char.IsLetterOrDigit(c) || c == ' ' || c == '-' || c == '_');
+}
+
+// Лимит: 20 запросов в минуту с одного IP. В памяти, без персональных данных.
+System.Collections.Concurrent.ConcurrentDictionary<string, (int Count, long Minute)> GenRate = new();
+bool GenRateOk(string ip)
+{
+    long now = DateTimeOffset.UtcNow.ToUnixTimeSeconds() / 60;
+    var e = GenRate.AddOrUpdate(ip, _ => (1, now),
+        (_, old) => old.Minute == now ? (old.Count + 1, now) : (1, now));
+    if (e.Count > 20) return false;
+    if (GenRate.Count > 10000)
+        foreach (var k in GenRate.Keys.Take(5000)) GenRate.TryRemove(k, out _);
+    return true;
+}
+
+app.MapGet("/api/generator/ai", (HttpContext context, string name) =>
+{
+    if (!GenRateOk(context.Connection.RemoteIpAddress?.ToString() ?? "unknown"))
+        return Results.Json(new { error = "Слишком много запросов. Подожди минуту." }, statusCode: 429);
+    if (!GenAllowed(name ?? ""))
+        return Results.Json(new { error = "Запрос отклонён модерацией." }, statusCode: 400);
+
     var q = LoadGeneratorQueue();
     bool skip = q.Count == 0;
     string[] ads = { "MursikT7 Generator — имя за секунду", "Murzila Music — свои треки",
@@ -2570,7 +2606,8 @@ app.MapGet("/api/generator/ai", (string name) =>
         waitMin = skip ? 0 : q.Count * 7,
         noQueue = skip,
         number = "#" + rnd.Next(10000, 99999),
-        at = DateTime.Now.ToString("HH:mm:ss")
+        at = DateTime.Now.ToString("HH:mm:ss"),
+        notice = "MurzAI — дообученная модель на базе открытой Qwen2.5 (fine-tuning), не с нуля."
     });
 });
 
