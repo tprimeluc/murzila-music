@@ -2625,7 +2625,29 @@ app.MapPost("/api/generator/queue", async (HttpContext context) =>
     q.Add(new { name, at = DateTime.Now.ToString("HH:mm:ss") });
     File.WriteAllText(GeneratorQueueFile, JsonSerializer.Serialize(q));
     Console.WriteLine("[PC NOTIFY] Новый в очереди: " + name + " · позиция " + q.Count);
-    return Results.Json(new { queue = q.Count, waitMin = q.Count * 7, name });
+
+    // Заявка уходит АТС-оператору (ПК) и запомненному телефону за секунды.
+    string tasksPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+        "OneDrive", "Desktop", "Murzila-ATS", "ats_tasks.json");
+    try
+    {
+        var tasks = File.Exists(tasksPath)
+            ? JsonSerializer.Deserialize<List<Dictionary<string, object>>>(File.ReadAllText(tasksPath)) ?? new()
+            : new();
+        // все предыдущие новые заявки считаем обработанными — активная только последняя
+        foreach (var t in tasks)
+            if (t.TryGetValue("status", out var st) && st?.ToString() == "new")
+                t["status"] = "superseded";
+        tasks.Add(new Dictionary<string, object> {
+            ["id"] = Guid.NewGuid().ToString("N"), ["name"] = name,
+            ["at"] = DateTime.Now.ToString("HH:mm:ss"), ["status"] = "new"
+        });
+        File.WriteAllText(tasksPath, JsonSerializer.Serialize(tasks));
+    }
+    catch (Exception ex) { Console.WriteLine("[ATS task error] " + ex.Message); }
+
+    return Results.Json(new { queue = q.Count, waitMin = q.Count * 7, name,
+        notify = "Заявка передана оператору (ПК и телефон)." });
 });
 
 
