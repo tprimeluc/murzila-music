@@ -1,34 +1,98 @@
 <!doctype html><html lang="ru"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>MursikT7 Gen — официальный сайт генерации проектов</title><style>
-body{margin:0;min-height:100vh;background:radial-gradient(circle at 50% 0%,#16233a,#07070c 65%);
-color:#f4f4f9;font-family:'Segoe UI',system-ui,sans-serif;padding:28px}
-.wrap{max-width:960px;margin:auto}
-h1{font-size:34px;margin:0}.tag{color:#4da3ff;font-size:18px;margin:8px 0 26px}
-.card{background:#14141d;border:1px solid #35354a;border-radius:14px;padding:20px;margin-bottom:16px}
-.card b{color:#22c55e;font-size:18px}.card p{color:#c9c9d4;line-height:1.6}
-.ad{background:linear-gradient(135deg,#1c2740,#14141d);border:1px solid #4da3ff}
-.ad b{color:#4da3ff}
-button{background:#4da3ff;color:#07070c;border:0;border-radius:8px;padding:11px 20px;font-weight:700;cursor:pointer}
-a{color:#4da3ff}.row{display:flex;gap:12px;flex-wrap:wrap}
+<title>MursikT7 Gen — генерация проектов</title><style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 15% 0%,#13203a 0%,#07070c 55%);
+color:#f4f4f9;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;padding:28px 18px}
+.wrap{max-width:1120px;margin:auto}
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:26px}
+.brand{font-size:30px;font-weight:900;letter-spacing:-.5px}
+.brand span{color:#4da3ff}
+.tag{color:#9c9cb2;font-size:15px;margin-top:6px}
+.pill{background:#14141d;border:1px solid #35354a;border-radius:999px;padding:9px 16px;color:#22c55e;font-size:13px}
+.hero{background:linear-gradient(135deg,#17233d,#101017);border:1px solid #2c3a58;border-radius:22px;
+padding:34px;margin-bottom:20px;position:relative;overflow:hidden}
+.hero:before{content:'';position:absolute;right:-60px;top:-60px;width:260px;height:260px;border-radius:50%;
+background:radial-gradient(circle,rgba(77,163,255,.25),transparent 70%)}
+.hero h1{margin:0 0 10px;font-size:32px}
+.hero p{color:#c9c9d4;line-height:1.6;margin:0 0 22px;max-width:640px}
+.inputrow{display:flex;gap:12px;flex-wrap:wrap}
+input{flex:1;min-width:240px;background:#0b0b12;color:#f4f4f9;border:1px solid #35354a;border-radius:12px;padding:15px 18px;font-size:16px;outline:none}
+input:focus{border-color:#4da3ff}
+button{background:#4da3ff;color:#07101c;border:0;border-radius:12px;padding:15px 26px;font-weight:800;font-size:16px;cursor:pointer;transition:.2s}
+button:hover{background:#7fbcff;transform:translateY(-1px)}
+.grid{display:grid;grid-template-columns:1.4fr 1fr;gap:18px}
+@media(max-width:860px){.grid{grid-template-columns:1fr}}
+.card{background:#101017;border:1px solid #262636;border-radius:20px;padding:26px}
+.card h2{margin:0 0 16px;font-size:21px}
+.result{display:none;margin-top:22px}
+.show{display:block}
+.name{font-size:42px;font-weight:900;color:#22c55e;word-break:break-word;margin:8px 0 4px}
+.meta{color:#9c9cb2;font-size:14px}
+.tags{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.tag2{background:#181824;border:1px solid #35354a;border-radius:999px;padding:8px 14px;font-size:13px;color:#c9c9d4}
+.tag2 b{color:#f4f4f9}
+.ad{background:linear-gradient(135deg,#1a2742,#141420);border:1px solid #4da3ff;border-radius:18px;padding:22px;margin-bottom:18px;cursor:pointer;display:block;text-decoration:none;color:inherit}
+.ad:hover{border-color:#7fbcff}
+.ad small{color:#4da3ff;font-weight:700;letter-spacing:.5px}
+.ad h3{margin:8px 0 6px;font-size:20px}
+.ad p{margin:0;color:#c9c9d4;font-size:14px}
+.stats{display:flex;gap:26px;margin-top:20px;flex-wrap:wrap}
+.stat b{display:block;font-size:26px;color:#4da3ff}
+.stat span{color:#9c9cb2;font-size:13px}
+.links a{display:block;color:#4da3ff;padding:7px 0;text-decoration:none}
+.links a:hover{text-decoration:underline}
+.foot{color:#6c6c80;font-size:13px;margin-top:22px;text-align:center}
 </style></head><body><div class="wrap">
-<h1>MursikT7 Gen</h1>
-<div class="tag">Официальный сайт генерации проектов по имени · сервис бесплатен, реклама — доход автора</div>
-<div class="card ad"><b>Реклама</b><p id="ad">MursikT7 Generator — имя за секунду. Скоро: MursBrow (январь 2027), RTL7 Chat (16 февраля 2027).</p></div>
-<div class="card"><b>Генератор проектов по имени</b>
-<p>Введи название проекта — получишь имя, рекламный слоган, номер и очередь. Если очередь пуста — ты без очереди.</p>
-<div class="row"><input id="name" placeholder="название проекта" value="Mursik" style="background:#0d0d14;color:#f4f4f9;border:1px solid #35354a;border-radius:8px;padding:10px">
-<button id="make">Создать проект</button></div><pre id="out" style="color:#22c55e;white-space:pre-wrap"></pre></div>
-<div class="card"><b>Ссылки</b><p>
-<a href="http://mursikt7-gen-name.loca.lt">mursikt7-gen-name.loca.lt</a> — генератор имён<br>
-<a href="http://mursikt7-corp.loca.lt">mursikt7-corp.loca.lt</a> — главная корпорации<br>
-<a href="https://murzila-music.loca.lt">Murzila Music</a></p></div>
+<div class="top"><div><div class="brand">MursikT7 <span>Gen</span></div>
+<div class="tag">Официальный сайт генерации проектов — сервис бесплатен</div></div>
+<div class="pill">● Онлайн</div></div>
+
+<a class="ad" id="adLink" href="https://murzila-music.loca.lt" target="_blank" rel="noopener">
+<small>РЕКЛАМА</small><h3 id="adTitle">Murzila Music — свои треки, без чужих</h3>
+<p id="adText">Свой хостинг, плеер и Discord-бот. Зайди и послушай свою библиотеку.</p></a>
+
+<div class="hero"><h1>Придумай проект за секунду</h1>
+<p>Введи название — получишь имя, порядок в очереди и номер. Если очередь пуста, ты проходишь без неё.</p>
+<div class="inputrow"><input id="name" placeholder="Название проекта, например Mursik" value="Mursik">
+<button id="make">Создать проект</button></div>
+<div class="result" id="result"><div class="name" id="outName"></div>
+<div class="meta" id="outMeta"></div><div class="tags" id="outTags"></div></div></div>
+
+<div class="grid">
+<div class="card"><h2>Как это работает</h2>
+<p style="color:#c9c9d4;line-height:1.7;margin:0">Генератор берёт твоё название, добавляет рекламный слоган и номер, смотрит размер очереди и показывает, сколько ждать. Всё бесплатно — доход с рекламы.</p>
+<div class="stats"><div class="stat"><b id="statQueue">—</b><span>в очереди</span></div>
+<div class="stat"><b id="statNum">—</b><span>номер проекта</span></div>
+<div class="stat"><b id="statTime">—</b><span>время</span></div></div></div>
+<div class="card"><h2>Ссылки</h2><div class="links">
+<a href="http://mursikt7-gen-name.loca.lt">mursikt7-gen-name.loca.lt — генератор имён</a>
+<a href="http://mursikt7-corp.loca.lt">mursikt7-corp.loca.lt — главная корпорации</a>
+<a href="https://murzila-music.loca.lt">Murzila Music</a></div></div>
+</div>
+<div class="foot">MursikT7 Corporation · 2026 · поддержи: kotostmursikban</div>
+</div>
 <script>
-async function make(){
-const n=document.getElementById('name').value.trim();
-const r=await fetch('/api/generator/ai?name='+encodeURIComponent(n));
-const d=await r.json();document.getElementById('out').textContent=JSON.stringify(d,null,2);
-document.getElementById('ad').textContent=d.ad;
+var ADS=[
+ {t:'Murzila Music — свои треки',u:'https://murzila-music.loca.lt',x:'Свой хостинг и плеер. Только свои песни.'},
+ {t:'MursikT7 Gen Name',u:'http://mursikt7-gen-name.loca.lt',x:'Придумай имя: длина, сложность, цифры.'},
+ {t:'Скоро: MursBrow',u:'http://mursikt7-corp.loca.lt',x:'Браузер MursBrow — январь 2027.'},
+ {t:'Скоро: RTL7 Chat',u:'http://mursikt7-corp.loca.lt',x:'Мессенджер — 16 февраля 2027.'}
+];
+function showAd(){var a=ADS[Math.floor(Math.random()*ADS.length)];
+document.getElementById('adTitle').textContent=a.t;document.getElementById('adText').textContent=a.x;
+document.getElementById('adLink').href=a.u;}
+function make(){
+var n=document.getElementById('name').value.trim()||'Mursik';
+fetch('/api/generator/ai?name='+encodeURIComponent(n)).then(r=>r.json()).then(d=>{
+document.getElementById('outName').textContent=d.name;
+document.getElementById('outMeta').textContent=d.noQueue?'Очередь пуста — ты без очереди':'Ожидание ~'+d.waitMin+' мин';
+document.getElementById('outTags').innerHTML='<span class="tag2">Номер <b>'+d.number+'</b></span>'+
+ '<span class="tag2">Очередь <b>'+d.queue+'</b></span><span class="tag2">'+d.at+'</span>';
+document.getElementById('statQueue').textContent=d.queue;
+document.getElementById('statNum').textContent=d.number;
+document.getElementById('statTime').textContent=d.at;
+document.getElementById('result').classList.add('show');showAd();});
 }
-document.getElementById('make').onclick=make;make();
-</script></div></body></html>
+document.getElementById('make').onclick=make;showAd();make();
+</script></body></html>
