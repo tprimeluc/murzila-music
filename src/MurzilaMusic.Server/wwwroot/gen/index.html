@@ -1,0 +1,34 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MursikT7 Gen — официальный сайт генерации проектов</title><style>
+body{margin:0;min-height:100vh;background:radial-gradient(circle at 50% 0%,#16233a,#07070c 65%);
+color:#f4f4f9;font-family:'Segoe UI',system-ui,sans-serif;padding:28px}
+.wrap{max-width:960px;margin:auto}
+h1{font-size:34px;margin:0}.tag{color:#4da3ff;font-size:18px;margin:8px 0 26px}
+.card{background:#14141d;border:1px solid #35354a;border-radius:14px;padding:20px;margin-bottom:16px}
+.card b{color:#22c55e;font-size:18px}.card p{color:#c9c9d4;line-height:1.6}
+.ad{background:linear-gradient(135deg,#1c2740,#14141d);border:1px solid #4da3ff}
+.ad b{color:#4da3ff}
+button{background:#4da3ff;color:#07070c;border:0;border-radius:8px;padding:11px 20px;font-weight:700;cursor:pointer}
+a{color:#4da3ff}.row{display:flex;gap:12px;flex-wrap:wrap}
+</style></head><body><div class="wrap">
+<h1>MursikT7 Gen</h1>
+<div class="tag">Официальный сайт генерации проектов по имени · сервис бесплатен, реклама — доход автора</div>
+<div class="card ad"><b>Реклама</b><p id="ad">MursikT7 Generator — имя за секунду. Скоро: MursBrow (январь 2027), RTL7 Chat (16 февраля 2027).</p></div>
+<div class="card"><b>Генератор проектов по имени</b>
+<p>Введи название проекта — получишь имя, рекламный слоган, номер и очередь. Если очередь пуста — ты без очереди.</p>
+<div class="row"><input id="name" placeholder="название проекта" value="Mursik" style="background:#0d0d14;color:#f4f4f9;border:1px solid #35354a;border-radius:8px;padding:10px">
+<button id="make">Создать проект</button></div><pre id="out" style="color:#22c55e;white-space:pre-wrap"></pre></div>
+<div class="card"><b>Ссылки</b><p>
+<a href="http://mursikt7-gen-name.loca.lt">mursikt7-gen-name.loca.lt</a> — генератор имён<br>
+<a href="http://mursikt7-corp.loca.lt">mursikt7-corp.loca.lt</a> — главная корпорации<br>
+<a href="https://murzila-music.loca.lt">Murzila Music</a></p></div>
+<script>
+async function make(){
+const n=document.getElementById('name').value.trim();
+const r=await fetch('/api/generator/ai?name='+encodeURIComponent(n));
+const d=await r.json();document.getElementById('out').textContent=JSON.stringify(d,null,2);
+document.getElementById('ad').textContent=d.ad;
+}
+document.getElementById('make').onclick=make;make();
+</script></div></body></html>

@@ -145,6 +145,10 @@ app.MapGet("/", (HttpContext context, IWebHostEnvironment env) =>
     var host = context.Request.Host.Host;
     string path = host.Contains("filesharing", StringComparison.OrdinalIgnoreCase)
         ? "/filesharing/index.html"
+        : host.Contains("mursikt7-gen-name", StringComparison.OrdinalIgnoreCase)
+            ? "/gen-name/index.html"
+        : host.Contains("mursikt7-gen", StringComparison.OrdinalIgnoreCase)
+            ? "/gen/index.html"
         : host.Contains("generator", StringComparison.OrdinalIgnoreCase)
             ? "/generator/index.html"
         : host.Contains("corp", StringComparison.OrdinalIgnoreCase)

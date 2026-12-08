@@ -1,0 +1,37 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MursikT7 Gen Name</title><style>
+body{margin:0;min-height:100vh;background:#07070c;color:#f4f4f9;font-family:'Segoe UI',system-ui,sans-serif;padding:24px}
+h1{font-size:26px;margin:0 0 4px}.sub{color:#9c9cb2;margin-bottom:18px}
+.card{background:#14141d;border:1px solid #35354a;border-radius:14px;padding:18px;margin-bottom:14px;max-width:720px}
+input,select{background:#0d0d14;color:#f4f4f9;border:1px solid #35354a;border-radius:8px;padding:11px 12px;margin:4px;font-size:15px}
+button{background:#4da3ff;color:#07070c;border:0;border-radius:8px;padding:11px 20px;font-weight:700;font-size:15px;cursor:pointer}
+#result{display:none;margin-top:16px;padding:18px;background:#0d0d14;border-left:4px solid #22c55e;border-radius:8px;font-size:28px;font-weight:800;color:#22c55e}
+#copy{margin-left:10px;font-size:13px;padding:7px 12px;background:#2a2a38;color:#f4f4f9}
+a{color:#4da3ff}
+</style></head><body>
+<h1>MursikT7 Gen Name</h1>
+<div class="sub">Генератор имён · <a href="http://mursikt7-gen.loca.lt">mursikt7-gen.loca.lt — официальный сайт</a></div>
+<div class="card"><h3>Придумать имя</h3>
+<div><input id="len" type="number" min="3" max="14" value="8" placeholder="символов">
+<select id="hard"><option value="easy">лёгкий</option><option value="medium">средний</option><option value="hard">сложный</option></select>
+<select id="digits"><option value="y">с цифрами</option><option value="n">без цифр</option></select>
+<select id="lang"><option value="ru">RU</option><option value="en">EN</option></select>
+<button id="go">Сгенерировать</button></div>
+<div id="result"><span id="name"></span><button id="copy">Копировать</button></div>
+<pre id="err" style="color:#ff6b6b"></pre></div>
+<script>
+async function gen(){
+ try{
+  const p=new URLSearchParams({len:document.getElementById('len').value,hard:document.getElementById('hard').value,
+   digits:document.getElementById('digits').value,lang:document.getElementById('lang').value});
+  const r=await fetch('/api/generator/name?'+p);
+  const d=await r.json();
+  document.getElementById('name').textContent=d.name||d.error||'Ничего не получилось';
+  document.getElementById('result').style.display='block';
+  document.getElementById('err').textContent='';
+ }catch(e){document.getElementById('err').textContent='Ошибка: '+e.message;}
+}
+document.getElementById('go').onclick=gen;
+document.getElementById('copy').onclick=()=>{navigator.clipboard.writeText(document.getElementById('name').textContent);document.getElementById('copy').textContent='Скопировано';};
+</script></body></html>
