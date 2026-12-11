@@ -1,0 +1,40 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Murzila Pogoda</title><style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 15% 0%,#16233a,#07070c 60%);
+color:#f4f4f9;font-family:'Segoe UI',system-ui,sans-serif;padding:28px 18px}
+.wrap{max-width:900px;margin:auto}
+h1{font-size:26px;margin:0}.tag{color:#9c9cb2;margin:5px 0 22px}
+.card{background:linear-gradient(135deg,#172845,#101018);border:1px solid #2c3a58;border-radius:20px;padding:26px;margin-bottom:16px}
+form{display:flex;gap:10px;flex-wrap:wrap}
+input{background:#0b0d14;color:#f4f4f9;border:1px solid #303b52;border-radius:10px;padding:12px 14px;font-size:15px;flex:1;min-width:220px}
+button{background:#4da3ff;color:#07101c;border:0;border-radius:10px;padding:12px 22px;font-weight:700;cursor:pointer}
+.weather{display:flex;align-items:center;gap:24px;margin-top:8px}
+.temp{font-size:72px;font-weight:800}.desc{font-size:20px;color:#c9c9d4}
+.meta{color:#9c9cb2;margin-top:18px;font-size:14px}
+.err{color:#ff6b6b;margin-top:10px}
+</style></head><body><div class="wrap">
+<h1>Murzila Pogoda</h1><div class="tag">Погода по городу: /yuzhno-sakhalinsk, /okha, /moskva</div>
+<div class="card"><form id="f"><input id="city" placeholder="город (english)" value="yuzhno-sakhalinsk">
+<button type="submit">Узнать</button></form>
+<div class="weather" id="w"></div><div class="meta" id="m"></div><div class="err" id="e"></div></div>
+</div>
+<script>
+const city=decodeURIComponent(location.pathname.replace('/','').split('/')[0]||'');
+if(city)document.getElementById('city').value=city;
+async function load(c){
+ if(!c)return;
+ document.getElementById('e').textContent='';document.getElementById('w').innerHTML='Загрузка...';
+ try{
+  const r=await fetch('/api/weather?city='+encodeURIComponent(c));
+  const d=await r.json();
+  if(d.error){document.getElementById('e').textContent=d.error;document.getElementById('w').innerHTML='';return}
+  document.getElementById('w').innerHTML='<div class="temp">'+Math.round(d.temp)+'°</div><div><div class="desc">'+d.desc+'</div><div class="meta">Ветер '+d.wind+' м/с · влажность '+d.humidity+'%</div></div>';
+  document.getElementById('m').textContent=d.city+' · '+d.time;
+ }catch(e){document.getElementById('e').textContent='Ошибка: '+e.message;}
+}
+document.getElementById('f').onsubmit=e=>{e.preventDefault();
+ const c=document.getElementById('city').value.trim();history.pushState({},'',('/'+encodeURIComponent(c)));load(c);};
+if(city)load(city);
+</script></body></html>

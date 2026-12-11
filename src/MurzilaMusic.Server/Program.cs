@@ -143,6 +143,8 @@ else
 app.MapGet("/", (HttpContext context, IWebHostEnvironment env) =>
 {
     var host = context.Request.Host.Host;
+    if (host.Contains("pogoda", StringComparison.OrdinalIgnoreCase))
+        return HtmlPage(context, env, "/pogoda/index.html");
     string path = host.Contains("filesharing", StringComparison.OrdinalIgnoreCase)
         ? "/filesharing/index.html"
         : host.Contains("murzila-music", StringComparison.OrdinalIgnoreCase)
@@ -2656,6 +2658,53 @@ app.MapPost("/api/generator/queue", async (HttpContext context) =>
         notify = "Заявка передана оператору (ПК и телефон)." });
 });
 
+
+
+// Погода (бесплатный Open-Meteo, без ключа)
+app.MapGet("/{city}", (string city, HttpContext context, IWebHostEnvironment env) =>
+{
+    if (city.StartsWith("api", StringComparison.OrdinalIgnoreCase) || city.Contains('.'))
+        return Results.NotFound();
+    return HtmlPage(context, env, "/pogoda/index.html");
+});
+
+app.MapGet("/api/weather", async (HttpContext context) =>
+{
+    string city = context.Request.Query["city"].ToString();
+    if (string.IsNullOrWhiteSpace(city)) city = "yuzhno-sakhalinsk";
+    string safe = Uri.EscapeDataString(city);
+    try
+    {
+        using var http = new HttpClient();
+        string geo = await http.GetStringAsync(
+            "https://geocoding-api.open-meteo.com/v1/search?name=" + safe + "&count=1&language=ru");
+        using var gj = JsonDocument.Parse(geo);
+        var res = gj.RootElement.GetProperty("results");
+        if (res.GetArrayLength() == 0) return Results.Json(new { error = "Город не найден" });
+        var first = res[0];
+        double lat = first.GetProperty("latitude").GetDouble();
+        double lon = first.GetProperty("longitude").GetDouble();
+        string name = first.GetProperty("name").GetString() ?? city;
+        string w = await http.GetStringAsync(
+            $"https://api.open-meteo.com/v1/forecast?latitude={lat.ToString(System.Globalization.CultureInfo.InvariantCulture)}&longitude={lon.ToString(System.Globalization.CultureInfo.InvariantCulture)}&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&timezone=auto");
+        using var wj = JsonDocument.Parse(w);
+        var cur = wj.RootElement.GetProperty("current");
+        int code = cur.GetProperty("weather_code").GetInt32();
+        string desc = code switch {
+            0 => "Ясно", 1 => "Малооблачно", 2 => "Облачно", 3 => "Пасмурно",
+            >=45 and <=48 => "Туман", >=51 and <=57 => "Морось",
+            >=61 and <=67 => "Дождь", >=71 and <=77 => "Снег",
+            >=80 and <=82 => "Ливень", >=95 => "Гроза", _ => "Облачно"
+        };
+        return Results.Json(new {
+            city = name, temp = cur.GetProperty("temperature_2m").GetDouble(),
+            humidity = cur.GetProperty("relative_humidity_2m").GetInt32(),
+            wind = cur.GetProperty("wind_speed_10m").GetDouble(), desc,
+            time = cur.GetProperty("time").GetString()
+        });
+    }
+    catch (Exception ex) { return Results.Json(new { error = ex.Message }); }
+});
 
 app.MapGet("/api/tariffs", () => Results.Json(new[]
 {
