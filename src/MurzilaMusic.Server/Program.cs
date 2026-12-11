@@ -145,6 +145,12 @@ app.MapGet("/", (HttpContext context, IWebHostEnvironment env) =>
     var host = context.Request.Host.Host;
     string path = host.Contains("filesharing", StringComparison.OrdinalIgnoreCase)
         ? "/filesharing/index.html"
+        : host.Contains("murzila-music", StringComparison.OrdinalIgnoreCase)
+            && (host.Contains("cc.cd", StringComparison.OrdinalIgnoreCase)
+                || host.Contains("loca.lt", StringComparison.OrdinalIgnoreCase)
+                || host.Contains("murzila-music.com", StringComparison.OrdinalIgnoreCase)
+                || host.Contains("murzila-music.ru", StringComparison.OrdinalIgnoreCase))
+            ? "/official/index.html"
         : host.Contains("mursikt7-gen-name", StringComparison.OrdinalIgnoreCase)
             ? "/gen-name/index.html"
         : host.Contains("mursikt7-gen", StringComparison.OrdinalIgnoreCase)
