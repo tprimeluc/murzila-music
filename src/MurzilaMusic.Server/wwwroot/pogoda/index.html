@@ -14,6 +14,18 @@ button{background:#4da3ff;color:#07101c;border:0;border-radius:10px;padding:12px
 .temp{font-size:72px;font-weight:800}.desc{font-size:20px;color:#c9c9d4}
 .meta{color:#9c9cb2;margin-top:18px;font-size:14px}
 .err{color:#ff6b6b;margin-top:10px}
+
+  @media(max-width:620px){
+    body{padding:18px 12px}
+    h1{font-size:22px}
+    .card{padding:18px;border-radius:16px}
+    form{flex-direction:column}
+    input{min-width:0;width:100%}
+    button{width:100%}
+    .weather{gap:14px;flex-wrap:wrap}
+    .temp{font-size:52px}
+    .desc{font-size:17px}
+  }
 </style></head><body><div class="wrap">
 <h1>Murzila Pogoda</h1><div class="tag">Погода по городу: /yuzhno-sakhalinsk, /okha, /moskva</div>
 <div class="card"><form id="f"><input id="city" placeholder="город (english)" value="yuzhno-sakhalinsk">

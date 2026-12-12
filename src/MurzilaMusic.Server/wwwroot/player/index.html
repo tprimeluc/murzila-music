@@ -279,6 +279,42 @@
   .dlallow{display:inline-flex;align-items:center;gap:4px;font-size:10px;color:var(--muted);cursor:pointer;max-width:86px;line-height:1.1}
   .dlallow input{accent-color:#22c55e;cursor:pointer;margin:0}
   .dlallow:hover{color:#f4f4f9}
+
+  /* ---------- мобильная версия ---------- */
+  .menu-btn{display:none}
+  .scrim{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:55}
+  .scrim[hidden]{display:none}
+  @media(max-width:900px){
+    .menu-btn{display:grid}
+    .sidebar{display:flex;position:fixed;left:0;top:0;bottom:0;width:262px;max-width:82vw;z-index:60;
+      transform:translateX(-102%);transition:transform .18s ease;box-shadow:14px 0 40px rgba(0,0,0,.5);overflow-y:auto}
+    .sidebar.open{transform:none}
+    .main{padding:14px 12px 22px}
+    .table{font-size:12.5px}
+    .talbum,.tdur{display:none}
+    .tname{max-width:150px}
+    .sectionhead{flex-wrap:wrap;gap:6px}
+    .topbar{height:auto;min-height:56px;flex-wrap:wrap;padding:7px 10px;gap:6px;align-content:center}
+    .topsearch{order:9;flex:1 1 100%;min-width:0}
+    .topsearch input{width:100%}
+    .hero,.card{border-radius:14px}
+    .np{max-width:100%}
+  }
+  @media(max-width:560px){
+    .topbar .btn{padding:7px 9px;font-size:11.5px}
+    #who{max-width:92px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .brand{font-size:14px}
+    .hero h1,h1{font-size:22px}
+    .tname{max-width:120px}
+    .bar{grid-template-rows:auto;gap:4px}
+    .ctrls{gap:8px}
+    .ctrls .big{width:44px;height:44px}
+    .modal .dialog{padding:16px;border-radius:14px}
+    .lang-select{max-width:96px}
+    .table td,.table th{padding:8px 6px}
+    .tactions{gap:4px}
+    .dlallow span{display:none}
+  }
   </style>
 <link rel="stylesheet" href="/theme.css">
 <script src="/theme.js"></script>
@@ -345,9 +381,11 @@
     </div>
     <a class="copyright" data-egg href="https://top.gg/discord/servers/908972163049738240" target="_blank" rel="noreferrer">© 2026 MursikT7 Corporation<br>Все права защищены.</a>
   </aside>
+  <div class="scrim" id="scrim" hidden></div>
 
   <!-- TOPBAR -->
   <header class="topbar">
+    <button class="round menu-btn" id="menuBtn" title="Меню"><svg viewBox="0 0 24 24"><path d="M3 6h18v2H3zM3 11h18v2H3zM3 16h18v2H3z"/></svg></button>
     <button class="round" id="backBtn" title="Назад"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7z"/></svg></button>
     <button class="round" id="fwdBtn" title="Вперёд"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7z"/></svg></button>
     <div class="topsearch">
@@ -1129,6 +1167,54 @@
   const withToken = url => state.token
     ? url + (url.includes('?') ? '&' : '?') + 'token=' + encodeURIComponent(state.token)
     : url;
+  /* ---------- локальные копии загруженных треков (IndexedDB) ---------- */
+  const localDb = {
+    _db: null,
+    open() {
+      if (this._db) return this._db;
+      this._db = new Promise((resolve, reject) => {
+        const req = indexedDB.open('murzila_local_v1', 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains('tracks')) db.createObjectStore('tracks', { keyPath: 'id' });
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+      return this._db;
+    },
+    async save(rec) {
+      const db = await this.open();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction('tracks', 'readwrite');
+        tx.objectStore('tracks').put(rec);
+        tx.oncomplete = resolve;
+        tx.onerror = () => reject(tx.error);
+      });
+    },
+    async all() {
+      try {
+        const db = await this.open();
+        return await new Promise((resolve, reject) => {
+          const tx = db.transaction('tracks', 'readonly');
+          const q = tx.objectStore('tracks').getAll();
+          q.onsuccess = () => resolve(q.result || []);
+          q.onerror = () => reject(q.error);
+        });
+      } catch { return []; }
+    },
+    async remove(id) {
+      try {
+        const db = await this.open();
+        return await new Promise(resolve => {
+          const tx = db.transaction('tracks', 'readwrite');
+          tx.objectStore('tracks').delete(id);
+          tx.oncomplete = resolve; tx.onerror = resolve;
+        });
+      } catch { }
+    }
+  };
+
   function localCover(id) {
     try { return localStorage.getItem('murzila_cover_' + id); } catch { return null; }
   }
@@ -1313,6 +1399,7 @@
       isExplicit: !!(t.isExplicit ?? t.IsExplicit),
       is18Plus: !!(t.is18Plus ?? t.Is18Plus),
       shared: !!t.shared,
+      localBlob: t.localBlob || null,
       addedAt: t.addedAt ?? t.AddedAt ?? ''
     };
   }
@@ -1385,6 +1472,8 @@
       state.index = -1; state.currentTrack = null;
     }
     state.tracks = state.tracks.filter(x => x.id !== t.id);
+    localDb.remove(t.id);
+    try { localStorage.removeItem('murzila_cover_' + t.id); } catch { }
     state.favorite.delete(t.id);
     try { localStorage.setItem(LS_FAV, JSON.stringify([...state.favorite])); } catch { }
     toast('Трек удалён', true);
@@ -1620,6 +1709,18 @@
     }
     const raw = (r.data && r.data.tracks) || [];
     state.tracks = raw.slice(0, 300).map(normalize);
+    // Треки, загруженные с этого устройства, остаются даже если сервер их потерял.
+    try {
+      const saved = await localDb.all();
+      const have = new Set(state.tracks.map(t => t.id));
+      for (const rec of saved) {
+        if (!rec || !rec.id || have.has(rec.id) || !rec.blob) continue;
+        const t = normalize(Object.assign({}, rec.meta || {}, { id: rec.id }));
+        t.localBlob = rec.blob;
+        t.hasCover = t.hasCover || !!localCover(rec.id);
+        state.tracks.push(t);
+      }
+    } catch { }
     if (state.index >= state.tracks.length) { state.index = -1; state.currentTrack = null; }
     applyFilter();
     renderNow();
@@ -1680,9 +1781,18 @@
     state.index = shared ? -1 : idx;
     state.currentTrack = t;
     state.lyricsFor = null;
-    audio.src = shared
-      ? withToken('/api/music/shared/files/' + safeId(t.id))
-      : media('files', t.id);
+    if (t.localBlob) {
+      try {
+        if (audio.dataset.localUrl) URL.revokeObjectURL(audio.dataset.localUrl);
+        const localUrl = URL.createObjectURL(t.localBlob);
+        audio.dataset.localUrl = localUrl;
+        audio.src = localUrl;
+      } catch { audio.src = media('files', t.id); }
+    } else {
+      audio.src = shared
+        ? withToken('/api/music/shared/files/' + safeId(t.id))
+        : media('files', t.id);
+    }
     audio.play().catch(() => {});
     initAudioGraph();
     setPlaying(true);
@@ -2754,12 +2864,14 @@
     let done = 0;
     $('doUpload').disabled = true;
     for (const it of up.files) {
+      const newId = crypto.randomUUID().replace(/-/g, '');
+      const duration = await readDuration(it.file);
       const fd = new FormData();
-      fd.append('id', crypto.randomUUID().replace(/-/g, ''));
+      fd.append('id', newId);
       fd.append('title', it.title || it.file.name);
       fd.append('artist', $('upArtist').value.trim() || 'Неизвестный артист');
       fd.append('album', $('upAlbum').value.trim());
-      fd.append('durationSeconds', String(await readDuration(it.file)));
+      fd.append('durationSeconds', String(duration));
       fd.append('addedAt', new Date().toISOString());
       fd.append('file', it.file, it.file.name);
       const coverFile = $('upCover').files[0];
@@ -2776,6 +2888,22 @@
         const coverData = await downscaleImage(coverFile);
         if (cid && coverData) { try { localStorage.setItem('murzila_cover_' + cid, coverData); } catch { } }
       }
+      // Копия трека в браузере: после обновления страницы и рестарта сервера он остаётся.
+      try {
+        await localDb.save({
+          id: newId,
+          meta: {
+            title: it.title || it.file.name,
+            artist: $('upArtist').value.trim() || 'Неизвестный артист',
+            album: $('upAlbum').value.trim(),
+            duration: duration,
+            durationSeconds: duration,
+            addedAt: new Date().toISOString()
+          },
+          blob: it.file,
+          savedAt: Date.now()
+        });
+      } catch { }
       done++;
       $('barFill').style.width = Math.round(done / up.files.length * 100) + '%';
     }
@@ -2788,6 +2916,19 @@
     setTimeout(() => $('uploadModal').classList.add('hidden'), 500);
     toast('Добавлено треков: ' + done, true);
   });
+
+  /* ---------- мобильное меню ---------- */
+  const mobileSide = document.querySelector('.sidebar');
+  function closeMenu() { if (mobileSide) mobileSide.classList.remove('open'); $('scrim').hidden = true; }
+  $('menuBtn').addEventListener('click', () => {
+    if (!mobileSide) return;
+    mobileSide.classList.add('open');
+    $('scrim').hidden = false;
+  });
+  $('scrim').addEventListener('click', closeMenu);
+  document.querySelectorAll('.navitem').forEach(b => b.addEventListener('click', () => {
+    if (window.innerWidth <= 900) closeMenu();
+  }));
 
   /* ---------- misc buttons ---------- */
   $('search').addEventListener('input', () => {
