@@ -1146,24 +1146,59 @@
     toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
   }
   /* ---------- аватар профиля ---------- */
+  const avatarKey = id => 'murzila_avatar_' + id;
   function setAvatar(userId) {
     const img = $('userAvatar');
     if (!img) return;
     if (!userId) { img.classList.add('hidden'); img.removeAttribute('src'); return; }
-    const url = '/api/account/avatar/' + encodeURIComponent(userId);
+    let local = null;
+    try { local = localStorage.getItem(avatarKey(userId)); } catch { }
     img.classList.remove('hidden');
-    img.src = url + '?v=' + Date.now();
     img.onerror = () => img.classList.add('hidden');
+    img.src = local || ('/api/account/avatar/' + encodeURIComponent(userId) + '?v=' + Date.now());
+  }
+  function downscaleImage(file) {
+    return new Promise(resolve => {
+      const url = URL.createObjectURL(file);
+      const im = new Image();
+      im.onload = () => {
+        try {
+          const size = 256;
+          const c = document.createElement('canvas'); c.width = size; c.height = size;
+          const g = c.getContext('2d');
+          const s = Math.min(im.width, im.height) || size;
+          g.drawImage(im, (im.width - s) / 2, (im.height - s) / 2, s, s, 0, 0, size, size);
+          resolve(c.toDataURL('image/jpeg', 0.85));
+        } catch { resolve(null); }
+        URL.revokeObjectURL(url);
+      };
+      im.onerror = () => { URL.revokeObjectURL(url); resolve(null); };
+      im.src = url;
+    });
   }
   async function uploadAvatar(file) {
     if (!file || !state.token) return false;
     const fd = new FormData();
     fd.append('avatar', file, file.name);
     const r = await api('/api/account/avatar', { method: 'POST', body: fd });
-    if (!r.ok) { toast((r.data && r.data.error) || 'Не удалось загрузить аватар'); return false; }
-    toast('Аватар обновлён', true);
-    if (state.user && state.user.id) setAvatar(state.user.id);
-    return true;
+    if (r.ok) {
+      if (state.user && state.user.id) {
+        try { localStorage.removeItem(avatarKey(state.user.id)); } catch { }
+        setAvatar(state.user.id);
+      }
+      toast('Аватар обновлён', true);
+      return true;
+    }
+    // Сервер может быть старой версии — тогда храним аватар на этом устройстве.
+    const data = await downscaleImage(file);
+    if (data && state.user && state.user.id) {
+      try { localStorage.setItem(avatarKey(state.user.id), data); } catch { }
+      setAvatar(state.user.id);
+      toast('Аватар сохранён на этом устройстве', true);
+      return true;
+    }
+    toast((r.data && r.data.error) || 'Не удалось загрузить аватар');
+    return false;
   }
 
   function noteSvg(size) {
