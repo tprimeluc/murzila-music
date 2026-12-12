@@ -691,7 +691,7 @@
 </div>
 
 <div class="toast" id="toast"></div>
-<audio id="audio" preload="metadata"></audio>
+<audio id="audio" preload="metadata" crossorigin="anonymous"></audio>
 
 <script>
 (() => {
@@ -732,6 +732,7 @@
   }
   const LS_FAV = 'murzila_fav_v1';
   const LS_EQ = 'murzila_eq_v1';
+  const LS_TOKEN = 'murzila_token_v1';
   const LS_GUEST = 'murzila_guest_until_v1';
   const LS_GUEST_LOCK = 'murzila_guest_locked_v1';
   const LS_DEVICE = 'murzila_device_v1';
@@ -1288,7 +1289,7 @@
   }
 
   async function toggleDownload(allowed, t) {
-    if (!t || t.shared) return;
+    if (!t || t.shared || state.guest) return;
     const r = await api('/api/music/shared/' + safeId(t.id), {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ allowed: allowed, allowDownload: allowed })
@@ -1446,7 +1447,9 @@
       del.className = 'iconbtn del'; del.innerHTML = trashSvg(); del.title = 'Удалить трек';
       del.addEventListener('click', e => { e.stopPropagation(); deleteOwnTrack(t); });
 
-      box.append(fav, kar, dl, sh, del);
+      box.append(fav, kar, dl);
+      // Разрешение на скачивание и удаление — только у владельца в аккаунте, не у гостя.
+      if (!state.guest) box.append(sh, del);
       actions.append(box);
 
       tr.append(num, main, al, du, actions);
@@ -2279,6 +2282,7 @@
     stopGuestTimer();
     localStorage.removeItem(LS_GUEST); localStorage.removeItem(LS_GUEST_LOCK);
     state.guest = false; state.token = token; state.user = (data && data.user) || null;
+    try { localStorage.setItem(LS_TOKEN, token); } catch { }
     state.tracks = []; state.view = []; state.index = -1; state.currentTrack = null;
     audio.pause(); audio.removeAttribute('src'); setPlaying(false);
     $('loginBtn').classList.add('hidden');
@@ -2537,6 +2541,7 @@
   $('logoutBtn').addEventListener('click', async () => {
     await api('/api/web/logout', { method: 'POST' });
     stopGuestTimer();
+    localStorage.removeItem(LS_TOKEN);
     localStorage.removeItem(LS_GUEST); localStorage.removeItem(LS_GUEST_LOCK);
     state.user = null; state.token = null; state.guest = false;
     state.tracks = []; state.view = []; state.index = -1; state.currentTrack = null;
@@ -2558,6 +2563,7 @@
       if (left <= 0) {
         stopGuestTimer();
         localStorage.removeItem(LS_GUEST); localStorage.removeItem(LS_GUEST_LOCK);
+        localStorage.removeItem(LS_TOKEN);
         localStorage.setItem(LS_GUEST_LOCK, '1');
         state.guest = false; state.token = null;
         audio.pause(); audio.removeAttribute('src'); setPlaying(false);
@@ -2576,8 +2582,9 @@
 
   async function enterGuest(forceNew) {
     const saved = Number(localStorage.getItem(LS_GUEST) || 0);
-    if (!forceNew && saved > Date.now()) {
-      const st = await api('/api/web/session-token');
+    const savedToken = localStorage.getItem(LS_TOKEN);
+    if (!forceNew && saved > Date.now() && savedToken) {
+      const st = { ok: true, data: { token: savedToken } };
       if (st.ok && st.data && st.data.token) {
         state.guest = true;
         state.token = st.data.token;
@@ -2592,6 +2599,7 @@
     if (g.ok && g.data && g.data.token) {
       state.guest = true;
       state.token = g.data.token;
+      try { localStorage.setItem(LS_TOKEN, state.token); } catch { }
       state.guestUntil = Date.now() + (g.data.minutes || 300) * 60000;
       localStorage.setItem(LS_GUEST, String(state.guestUntil));
       startGuestTimer();
@@ -2761,6 +2769,8 @@
   /* ---------- boot ---------- */
   async function boot() {
     const forceGuest = new URLSearchParams(location.search).has('guest');
+    const storedToken = localStorage.getItem(LS_TOKEN);
+    if (storedToken && !forceGuest) state.token = storedToken;
     setLoading('Проверка сессии…', 28);
     const me = forceGuest ? { ok: false } : await api('/api/web/me');
     const signedIn = me.ok && me.data && me.data.signedIn && !me.data.guest;
