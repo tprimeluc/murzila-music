@@ -82,6 +82,7 @@
   .btn.primary:hover{background:var(--accent2)}
   .btn.small{height:28px;font-size:11px;padding:0 10px}
   .who{font-size:11.5px;color:var(--muted);max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .who-avatar{width:30px;height:30px;border-radius:50%;object-fit:cover;border:1px solid var(--line);cursor:pointer;flex:0 0 auto}
   .lang-select{height:30px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--muted);font-size:11px;padding:0 6px;outline:none}
 
   /* main */
@@ -357,6 +358,7 @@
     <select id="langSelect" class="lang-select" title="Язык / Language"></select>
     <span id="langLoading" class="lang-loading" hidden><span class="spin"></span>Loading...</span>
     <div class="chip" id="status"><span class="dot"></span><span id="statusText">подключение…</span></div>
+    <img id="userAvatar" class="who-avatar hidden" alt="Аватар" title="Сменить аватар">
     <span id="who" class="who"></span>
     <button class="btn" id="tfaBtn" title="Двухфакторная защита">2FA</button>
     <a class="btn" href="/api/token" title="API-ключи и токены">API</a>
@@ -646,6 +648,11 @@
       <input id="authEmailReg" type="email" placeholder="you@mail.ru" autocomplete="username">
       <label for="authPassReg">Пароль</label>
       <input id="authPassReg" type="password" placeholder="от 6 символов" autocomplete="new-password">
+      <label for="authAvatar">Аватар (необязательно)</label>
+      <div style="display:flex;align-items:center;gap:10px">
+        <img id="authAvatarPreview" alt="" style="width:46px;height:46px;border-radius:50%;object-fit:cover;background:var(--card2);border:1px solid var(--line)">
+        <input id="authAvatar" type="file" accept="image/png,image/jpeg,image/webp,image/gif" style="flex:1;min-width:0">
+      </div>
       <button class="submit" id="authRegSubmit">Зарегистрироваться</button>
       <div style="margin-top:12px;text-align:right"><button class="btn ghost" id="authCodeLinkReg" type="button">Войти по коду после регистрации</button></div>
     </div>
@@ -683,6 +690,7 @@
     <div class="filelist" id="fileList"></div>
     <label for="upArtist">Артист (для всех)</label><input id="upArtist" placeholder="Неизвестный артист">
     <label for="upAlbum">Альбом (для всех)</label><input id="upAlbum" placeholder="Без альбома">
+    <label for="upCover">Обложка (необязательно, для всех треков)</label><input id="upCover" type="file" accept="image/png,image/jpeg,image/webp,image/gif">
     <div style="height:6px;background:var(--line);border-radius:99px;overflow:hidden;margin-top:14px"><div id="barFill" style="height:100%;width:0;background:var(--accent);transition:width .2s"></div></div>
     <div class="msg" id="upMsg"></div>
     <button class="submit" id="doUpload">Загрузить</button>
@@ -691,6 +699,7 @@
 </div>
 
 <div class="toast" id="toast"></div>
+<input id="avatarInput" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
 <audio id="audio" preload="metadata" crossorigin="anonymous"></audio>
 
 <script>
@@ -1136,6 +1145,27 @@
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
   }
+  /* ---------- аватар профиля ---------- */
+  function setAvatar(userId) {
+    const img = $('userAvatar');
+    if (!img) return;
+    if (!userId) { img.classList.add('hidden'); img.removeAttribute('src'); return; }
+    const url = '/api/account/avatar/' + encodeURIComponent(userId);
+    img.classList.remove('hidden');
+    img.src = url + '?v=' + Date.now();
+    img.onerror = () => img.classList.add('hidden');
+  }
+  async function uploadAvatar(file) {
+    if (!file || !state.token) return false;
+    const fd = new FormData();
+    fd.append('avatar', file, file.name);
+    const r = await api('/api/account/avatar', { method: 'POST', body: fd });
+    if (!r.ok) { toast((r.data && r.data.error) || 'Не удалось загрузить аватар'); return false; }
+    toast('Аватар обновлён', true);
+    if (state.user && state.user.id) setAvatar(state.user.id);
+    return true;
+  }
+
   function noteSvg(size) {
     return '<svg width="' + (size || 18) + '" height="' + (size || 18) + '" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg>';
   }
@@ -2289,6 +2319,7 @@
     $('logoutBtn').classList.remove('hidden');
     $('uploadBtn').classList.remove('hidden');
     $('who').textContent = (state.user && (state.user.name || state.user.email)) || '';
+    if (state.user && state.user.id) setAvatar(state.user.id);
     $('authModal').classList.add('hidden');
     await loadLibrary();
     toast('Ты вошёл в аккаунт', true);
@@ -2302,6 +2333,7 @@
     const name = $('authName').value.trim();
     if (!email || pass.length < 6) { msg.textContent = 'Нужна почта и пароль от 6 символов.'; return; }
     const btn = authMode === 'login' ? $('authSubmit') : $('authRegSubmit');
+    const avatarFile = authMode === 'register' ? ($('authAvatar').files[0] || null) : null;
     btn.disabled = true;
     try {
       const r = authMode === 'login'
@@ -2324,10 +2356,24 @@
       }
       msg.className = 'msg ok'; msg.textContent = 'Готово, загружаю…';
       await onAuthSuccess(r.data);
+      if (avatarFile) await uploadAvatar(avatarFile);
     } finally { btn.disabled = false; }
   }
   $('authSubmit').addEventListener('click', submitAuth);
   $('authRegSubmit').addEventListener('click', submitAuth);
+
+  // Аватар: предпросмотр при регистрации и смена по клику на картинку в шапке.
+  $('authAvatar').addEventListener('change', () => {
+    const f = $('authAvatar').files[0];
+    const img = $('authAvatarPreview');
+    if (f) img.src = URL.createObjectURL(f); else img.removeAttribute('src');
+  });
+  $('userAvatar').addEventListener('click', () => { if (state.user) $('avatarInput').click(); });
+  $('avatarInput').addEventListener('change', async () => {
+    const f = $('avatarInput').files[0];
+    if (f) await uploadAvatar(f);
+    $('avatarInput').value = '';
+  });
 
   let authCodeFor = 'login';
   let authCodeEmail = '';
@@ -2544,6 +2590,7 @@
     localStorage.removeItem(LS_TOKEN);
     localStorage.removeItem(LS_GUEST); localStorage.removeItem(LS_GUEST_LOCK);
     state.user = null; state.token = null; state.guest = false;
+    setAvatar(null);
     state.tracks = []; state.view = []; state.index = -1; state.currentTrack = null;
     audio.pause(); audio.removeAttribute('src'); setPlaying(false);
     $('loginBtn').classList.remove('hidden');
@@ -2671,6 +2718,8 @@
       fd.append('durationSeconds', String(await readDuration(it.file)));
       fd.append('addedAt', new Date().toISOString());
       fd.append('file', it.file, it.file.name);
+      const coverFile = $('upCover').files[0];
+      if (coverFile) fd.append('cover', coverFile, coverFile.name);
       const r = await api('/api/cloud/tracks', { method: 'POST', body: fd });
       if (!r.ok) {
         msg.textContent = 'Ошибка загрузки ' + it.file.name +
@@ -2684,6 +2733,7 @@
     $('doUpload').disabled = false;
     msg.className = 'msg ok'; msg.textContent = 'Загружено: ' + done;
     up.files = []; renderFiles();
+    try { $('upCover').value = ''; } catch { }
     await loadLibrary();
     showView('tracks', 'all');
     setTimeout(() => $('uploadModal').classList.add('hidden'), 500);
@@ -2801,6 +2851,7 @@
     $('logoutBtn').classList.remove('hidden');
     $('uploadBtn').classList.remove('hidden');
     $('who').textContent = state.user.name || state.user.email || '';
+    if (state.user.id) setAvatar(state.user.id);
     setLoading('Загрузка библиотеки…', 78);
     const s = await api('/api/web/session-token');
     if (s.ok && s.data && s.data.token) state.token = s.data.token;

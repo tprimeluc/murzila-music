@@ -143,6 +143,8 @@ else
 app.MapGet("/", (HttpContext context, IWebHostEnvironment env) =>
 {
     var host = context.Request.Host.Host;
+    if (host.Contains("murzila-fs", StringComparison.OrdinalIgnoreCase))
+        return HtmlPage(context, env, "/fs/index.html");
     if (host.Contains("pogoda", StringComparison.OrdinalIgnoreCase))
         return HtmlPage(context, env, "/pogoda/index.html");
     string path = host.Contains("filesharing", StringComparison.OrdinalIgnoreCase)
@@ -1578,7 +1580,44 @@ app.MapGet("/api/web/me", async (HttpContext context, Db database) =>
     if (user is null) return Results.Json(new { signedIn = false }, statusCode: 401);
     bool guest = await IsGuestTokenAsync(database, ReadToken(context));
     return Results.Ok(new { signedIn = true, guest,
-        user = new { user.Id, user.Name, user.Email, user.Tariff } });
+        user = new
+        {
+            user.Id, user.Name, user.Email, user.Tariff,
+            avatarUrl = AvatarPathFor(user.Id) is null ? null : "/api/account/avatar/" + user.Id
+        } });
+});
+
+// ---------- аватар профиля ----------
+
+app.MapPost("/api/account/avatar", async (HttpContext context, Db database) =>
+{
+    var user = await FindUserAsync(database, context);
+    if (user is null) return Results.Unauthorized();
+    if (await IsGuestTokenAsync(database, ReadToken(context)))
+        return Results.Json(new { error = "Гостю нельзя менять аватар. Войди в аккаунт." }, statusCode: 403);
+
+    var form = await context.Request.ReadFormAsync();
+    var file = form.Files.GetFile("avatar");
+    if (file is null || file.Length == 0) return Results.BadRequest(new { error = "Картинка не передана." });
+    if (file.Length > 4 * 1024 * 1024) return Results.BadRequest(new { error = "Картинка больше 4 МБ." });
+    string ext = Path.GetExtension(file.FileName).ToLowerInvariant();
+    if (ext is not (".png" or ".jpg" or ".jpeg" or ".webp" or ".gif"))
+        return Results.BadRequest(new { error = "Формат: PNG, JPG, WEBP или GIF." });
+
+    string dir = AvatarDirectory();
+    Directory.CreateDirectory(dir);
+    foreach (var old in Directory.EnumerateFiles(dir, user.Id + ".*")) File.Delete(old);
+    string path = Path.Combine(dir, user.Id + ext);
+    await using (var stream = File.Create(path)) await file.CopyToAsync(stream);
+    return Results.Ok(new { avatarUrl = "/api/account/avatar/" + user.Id, updatedAt = DateTime.UtcNow });
+});
+
+app.MapGet("/api/account/avatar/{userId}", (string userId) =>
+{
+    if (userId.Length == 0 || !userId.All(char.IsAsciiLetterOrDigit)) return Results.NotFound();
+    string? path = AvatarPathFor(userId);
+    if (path is null) return Results.NotFound();
+    return Results.File(path, CloudStore.ContentType(path));
 });
 
 app.MapPost("/api/web/guest", async (HttpContext context, Db database) =>
@@ -2706,6 +2745,46 @@ app.MapGet("/api/weather", async (HttpContext context) =>
     catch (Exception ex) { return Results.Json(new { error = ex.Message }); }
 });
 
+
+// Murzila FS — файлообменник с коротким доменом
+string FsDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Murzila", "fs-files");
+Directory.CreateDirectory(FsDir);
+
+app.MapGet("/api/fs/{id}", (string id) =>
+{
+    string safe = Path.GetFileName(id);
+    string p = Path.Combine(FsDir, safe);
+    if (!File.Exists(p)) return Results.Json(new { error = "Файл не найден" });
+    var fi = new FileInfo(p);
+    using var sha = System.Security.Cryptography.SHA256.Create();
+    using var st = File.OpenRead(p);
+    string hash = Convert.ToHexString(sha.ComputeHash(st)).ToLowerInvariant();
+    return Results.Json(new {
+        name = fi.Name, size = fi.Length, date = fi.CreationTime.ToString("dd.MM.yyyy HH:mm"),
+        sha256 = hash, vt = "https://www.virustotal.com/gui/file/" + hash
+    });
+});
+
+app.MapGet("/file/{id}", async (HttpContext context, IWebHostEnvironment env, string id) =>
+{
+    string safe = Path.GetFileName(id);
+    string p = Path.Combine(FsDir, safe);
+    if (!File.Exists(p)) return Results.Stream(env.WebRootFileProvider.GetFileInfo("/fs/index.html").CreateReadStream(), "text/html; charset=utf-8");
+    return Results.File(p, enableRangeProcessing: true);
+});
+
+app.MapPost("/fs/upload", async (HttpContext context) =>
+{
+    if (!context.Request.HasFormContentType) return Results.Json(new { error = "no form" });
+    var form = await context.Request.ReadFormAsync();
+    var f = form.Files.GetFile("file");
+    if (f is null || f.Length == 0) return Results.Json(new { error = "empty" });
+    string id = Guid.NewGuid().ToString("N")[..12];
+    string path = Path.Combine(FsDir, id);
+    using (var st = File.Create(path)) await f.CopyToAsync(st);
+    return Results.Json(new { id, name = f.FileName });
+});
+
 app.MapGet("/api/tariffs", () => Results.Json(new[]
 {
     new { id = 0, name = "Бесплатный", price = 0 },
@@ -3616,6 +3695,21 @@ static string? ReadToken(HttpContext context)
     // И HttpOnly-cookie: так работает веб-плеер после входа по почте и паролю.
     string? fromCookie = context.Request.Cookies["murzila_session"];
     return string.IsNullOrWhiteSpace(fromCookie) ? null : fromCookie.Trim();
+}
+
+// Аватары профиля: отдельная папка рядом с облаком, имя файла — ID пользователя.
+static string AvatarDirectory() =>
+    Environment.GetEnvironmentVariable("MURZILA_AVATAR_DIR")
+    ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "MurzilaMusic", "Avatars");
+
+static string? AvatarPathFor(string userId)
+{
+    foreach (var ext in new[] { ".png", ".jpg", ".jpeg", ".webp", ".gif" })
+    {
+        string path = Path.Combine(AvatarDirectory(), userId + ext);
+        if (File.Exists(path)) return path;
+    }
+    return null;
 }
 
 static void SignInCookie(HttpContext context, string token)
