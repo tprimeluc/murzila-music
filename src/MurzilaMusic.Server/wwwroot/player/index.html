@@ -1129,7 +1129,12 @@
   const withToken = url => state.token
     ? url + (url.includes('?') ? '&' : '?') + 'token=' + encodeURIComponent(state.token)
     : url;
-  const media = (kind, id) => withToken('/api/music/' + kind + '/' + safeId(id));
+  function localCover(id) {
+    try { return localStorage.getItem('murzila_cover_' + id); } catch { return null; }
+  }
+  const media = (kind, id) => kind === 'cover'
+    ? (localCover(id) || withToken('/api/music/cover/' + safeId(id)))
+    : withToken('/api/music/files/' + safeId(id));
 
   function setStatus(text, mode) {
     $('statusText').textContent = text;
@@ -1252,10 +1257,13 @@
     try {
       const r = await fetch('/api/servers', { cache: 'no-store' });
       const d = await r.json();
+      const staticHost = /\.github\.io$/i.test(location.hostname);
       const list = [location.origin, ...(d && d.alternatives ? d.alternatives : [])]
         .map(u => String(u || '').trim().replace(/\/$/, ''))
-        .filter((u, i, arr) => u && arr.indexOf(u) === i);
-      state.servers = list;
+        .filter((u, i, arr) => u && arr.indexOf(u) === i)
+        // На GitHub Pages нет API — не считаем его сервером и не уводим на localhost.
+        .filter(u => !(staticHost && (/\.github\.io$/i.test(u) || /localhost|127\.0\.0\.1/i.test(u))));
+      state.servers = list.length ? list : [location.origin];
     } catch { state.servers = [location.origin]; }
     state.triedServers.clear();
   }
@@ -1291,14 +1299,15 @@
   }
 
   function normalize(t) {
+    const tid = t.id ?? t.Id;
     return {
-      id: t.id ?? t.Id,
+      id: tid,
       title: t.title ?? t.Title ?? 'Без названия',
       artist: t.artist ?? t.Artist ?? 'Неизвестный артист',
       album: t.album ?? t.Album ?? '',
       duration: Number(t.durationSeconds ?? t.DurationSeconds ?? 0),
       fileSize: Number(t.fileSize ?? t.FileSize ?? 0),
-      hasCover: !!(t.hasCover ?? t.HasCover),
+      hasCover: !!(t.hasCover ?? t.HasCover) || !!localCover(tid),
       hasLyrics: !!(t.hasLyrics ?? t.HasLyrics),
       allowExternal: !!(t.allowExternal ?? t.AllowExternal),
       isExplicit: !!(t.isExplicit ?? t.IsExplicit),
@@ -2761,6 +2770,11 @@
           (r.data && r.data.error ? ': ' + r.data.error : '');
         $('doUpload').disabled = false;
         return;
+      }
+      if (coverFile && r.data) {
+        const cid = r.data.id ?? r.data.Id;
+        const coverData = await downscaleImage(coverFile);
+        if (cid && coverData) { try { localStorage.setItem('murzila_cover_' + cid, coverData); } catch { } }
       }
       done++;
       $('barFill').style.width = Math.round(done / up.files.length * 100) + '%';
