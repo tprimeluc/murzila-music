@@ -21,7 +21,7 @@ a{color:#4da3ff}
   }
 </style></head><body>
 <h1>MursikT7 Gen Name</h1>
-<div class="sub">Генератор имён · <a href="http://mursikt7-gen.loca.lt">mursikt7-gen.loca.lt — официальный сайт</a></div>
+<div class="sub">Генератор имён · <a href="https://tprimeluc.github.io/murzila-site/gen/">mursikt7-gen — официальный сайт</a></div>
 <div class="card"><h3>Придумать имя</h3>
 <div><input id="len" type="number" min="3" max="14" value="8" placeholder="символов">
 <select id="hard"><option value="easy">лёгкий</option><option value="medium">средний</option><option value="hard">сложный</option></select>
@@ -31,16 +31,33 @@ a{color:#4da3ff}
 <div id="result"><span id="name"></span><button id="copy">Копировать</button></div>
 <pre id="err" style="color:#ff6b6b"></pre></div>
 <script>
-async function gen(){
- try{
-  const p=new URLSearchParams({len:document.getElementById('len').value,hard:document.getElementById('hard').value,
-   digits:document.getElementById('digits').value,lang:document.getElementById('lang').value});
-  const r=await fetch('/api/generator/name?'+p);
-  const d=await r.json();
-  document.getElementById('name').textContent=d.name||d.error||'Ничего не получилось';
+const SYL_RU=['мур','зи','ла','крис','тай','нор','векс','люм','дар','сол','рэй','ти','ко','ра','не','ви','ан','ол','ир','эс'];
+const SYL_EN=['mur','zi','la','kris','tai','nor','vex','lum','dar','sol','rae','ti','ko','ra','ne','vi','an','ol','ir','es'];
+function pick(a){return a[Math.floor(Math.random()*a.length)]}
+function genName(len,hard,digits,lang){
+  const syl=lang==='en'?SYL_EN:SYL_RU;
+  const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+  let out='';
+  let guard=0;
+  while(out.length<len&&guard++<40){
+    let part=pick(syl);
+    if(hard==='hard'&&Math.random()<0.35)part+=Math.random()<0.5?'x':'z';
+    if(out.length+part.length>len&&out.length>0)break;
+    out+=part;
+  }
+  if(!out)out=pick(syl);
+  out=cap(out.slice(0,len));
+  if(digits==='y')out+=String(Math.floor(Math.random()*90)+10);
+  return out;
+}
+function gen(){
+  const len=Math.max(3,Math.min(14,Number(document.getElementById('len').value)||8));
+  const hard=document.getElementById('hard').value;
+  const digits=document.getElementById('digits').value;
+  const lang=document.getElementById('lang').value;
+  document.getElementById('name').textContent=genName(len,hard,digits,lang);
   document.getElementById('result').style.display='block';
   document.getElementById('err').textContent='';
- }catch(e){document.getElementById('err').textContent='Ошибка: '+e.message;}
 }
 document.getElementById('go').onclick=gen;
 document.getElementById('copy').onclick=()=>{navigator.clipboard.writeText(document.getElementById('name').textContent);document.getElementById('copy').textContent='Скопировано';};

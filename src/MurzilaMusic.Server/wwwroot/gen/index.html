@@ -67,7 +67,7 @@ button:hover{background:#7fbcff;transform:translateY(-1px)}
 <div class="tag">Официальный сайт генерации проектов — сервис бесплатен</div></div>
 <div class="pill">● Онлайн</div></div>
 
-<a class="ad" id="adLink" href="https://murzila-music.loca.lt" target="_blank" rel="noopener">
+<a class="ad" id="adLink" href="https://tprimeluc.github.io/murzila-site/player/" target="_blank" rel="noopener">
 <small>РЕКЛАМА</small><h3 id="adTitle">Murzila Music — свои треки, без чужих</h3>
 <p id="adText">Свой хостинг, плеер и Discord-бот. Зайди и послушай свою библиотеку.</p></a>
 
@@ -85,25 +85,32 @@ button:hover{background:#7fbcff;transform:translateY(-1px)}
 <div class="stat"><b id="statNum">—</b><span>номер проекта</span></div>
 <div class="stat"><b id="statTime">—</b><span>время</span></div></div></div>
 <div class="card"><h2>Ссылки</h2><div class="links">
-<a href="http://mursikt7-gen-name.loca.lt">mursikt7-gen-name.loca.lt — генератор имён</a>
-<a href="http://mursikt7-corp.loca.lt">mursikt7-corp.loca.lt — главная корпорации</a>
-<a href="https://murzila-music.loca.lt">Murzila Music</a></div></div>
+<a href="https://tprimeluc.github.io/murzila-site/gen-name/">mursikt7-gen-name — генератор имён</a>
+<a href="https://tprimeluc.github.io/murzila-site/corp/">mursikt7-corp — главная корпорации</a>
+<a href="https://tprimeluc.github.io/murzila-site/player/">Murzila Music</a></div></div>
 </div>
 <div class="foot">MursikT7 Corporation · 2026 · поддержи: kotostmursikban</div>
 </div>
 <script>
 var ADS=[
- {t:'Murzila Music — свои треки',u:'https://murzila-music.loca.lt',x:'Свой хостинг и плеер. Только свои песни.'},
- {t:'MursikT7 Gen Name',u:'http://mursikt7-gen-name.loca.lt',x:'Придумай имя: длина, сложность, цифры.'},
- {t:'Скоро: MursBrow',u:'http://mursikt7-corp.loca.lt',x:'Браузер MursBrow — январь 2027.'},
- {t:'Скоро: RTL7 Chat',u:'http://mursikt7-corp.loca.lt',x:'Мессенджер — 16 февраля 2027.'}
+ {t:'Murzila Music — свои треки',u:'https://tprimeluc.github.io/murzila-site/player/',x:'Свой хостинг и плеер. Только свои песни.'},
+ {t:'MursikT7 Gen Name',u:'https://tprimeluc.github.io/murzila-site/gen-name/',x:'Придумай имя: длина, сложность, цифры.'},
+ {t:'Скоро: MursBrow',u:'https://tprimeluc.github.io/murzila-site/accounts/',x:'Аккаунт с 2FA и резервными кодами.'},
+ {t:'Скоро: MurzAI',u:'https://tprimeluc.github.io/murzila-site/corp/',x:'Разработка — с 27 февраля 2027.'}
 ];
 function showAd(){var a=ADS[Math.floor(Math.random()*ADS.length)];
 document.getElementById('adTitle').textContent=a.t;document.getElementById('adText').textContent=a.x;
 document.getElementById('adLink').href=a.u;}
+function localGen(n){
+var key='murzila_gen_counter';
+var c=Number(localStorage.getItem(key)||0)+1;try{localStorage.setItem(key,String(c))}catch(e){}
+var queue=Math.max(0,5-(c%6));
+return {name:n,queue:queue,waitMin:queue*4,noQueue:queue===0,
+ number:'#'+String(10000+c),at:new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})};
+}
 function make(){
 var n=document.getElementById('name').value.trim()||'Mursik';
-fetch('/api/generator/ai?name='+encodeURIComponent(n)).then(r=>r.json()).then(d=>{
+var d=localGen(n);
 document.getElementById('outName').textContent=d.name;
 document.getElementById('outMeta').textContent=d.noQueue?'Очередь пуста — ты без очереди':'Ожидание ~'+d.waitMin+' мин';
 document.getElementById('outTags').innerHTML='<span class="tag2">Номер <b>'+d.number+'</b></span>'+
@@ -111,7 +118,7 @@ document.getElementById('outTags').innerHTML='<span class="tag2">Номер <b>'
 document.getElementById('statQueue').textContent=d.queue;
 document.getElementById('statNum').textContent=d.number;
 document.getElementById('statTime').textContent=d.at;
-document.getElementById('result').classList.add('show');showAd();});
+document.getElementById('result').classList.add('show');showAd();
 }
 document.getElementById('make').onclick=make;showAd();make();
 </script></body></html>
