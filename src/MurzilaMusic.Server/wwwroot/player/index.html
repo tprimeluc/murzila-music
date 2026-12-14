@@ -261,6 +261,17 @@
   .lang-loading{display:inline-flex;align-items:center;gap:5px;font-size:10px;color:var(--muted);white-space:nowrap}
   .lang-loading[hidden]{display:none!important}
   .toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+  .stgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+  .stslot{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:9px}
+  .sthead{display:flex;align-items:center;justify-content:space-between;font-size:13px}
+  .sthead .muted{font-size:11px}
+  .stslot select{height:34px;border-radius:9px;border:1px solid var(--line);background:var(--card2);color:var(--text);padding:0 8px;font-size:12.5px;max-width:100%}
+  .stctl{display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--muted)}
+  .stctl input[type=range]{flex:1;min-width:60px}
+  .stctl input[type=number]{width:66px;height:30px;border-radius:8px;border:1px solid var(--line);background:var(--card2);color:var(--text);padding:0 6px;font-size:12px}
+  .stcount{display:flex;gap:6px;flex-wrap:wrap}
+  .stcount button{width:38px;height:34px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--text);font-weight:700;cursor:pointer}
+  .stcount button.on{background:var(--accent);border-color:var(--accent);color:#04140b}
 
   .toast{position:fixed;left:50%;bottom:116px;transform:translateX(-50%) translateY(12px);background:#151b25;border:1px solid #2d3646;color:var(--text);padding:10px 16px;border-radius:999px;font-size:12.5px;box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;z-index:60;max-width:min(520px,92vw);text-align:center}
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
@@ -368,6 +379,9 @@
       </button>
       <button class="navitem" data-view="equalizer">
         <svg viewBox="0 0 24 24"><path d="M4 4h2v10H4zm0 12h2v4H4zM11 4h2v4h-2zm0 6h2v10h-2zM18 4h2v13h-2zm0 15h2v1h-2zM2 14h6v2H2zm7-8h6v2H9zm7 9h6v2h-6z"/></svg>Эквалайзер
+      </button>
+      <button class="navitem" data-view="soundtwin">
+        <svg viewBox="0 0 24 24"><path d="M4 9h3v6H4zm5-4h3v14H9zm5 6h3v8h-3zm5-7h3v16h-3z"/></svg>SoundTwin
       </button>
       <button class="navitem" data-view="download">
         <svg viewBox="0 0 24 24"><path d="M11 3h2v10.2l3.3-3.3 1.4 1.4L12 17l-5.7-5.7 1.4-1.4 3.3 3.3zM4 19h16v2H4z"/></svg>Скачать треки
@@ -570,6 +584,50 @@
         Порт <b>6000</b> браузеры блокируют (ERR_UNSAFE_PORT) — всегда используй
         <b>http://localhost:6001</b>. API-ключи создаются на странице <b>/api/token</b>;
         гостевой режим ключи не выдаёт.
+      </div>
+    </section>
+    <section class="view" id="view-soundtwin" hidden>
+      <div class="sectionhead"><h2>SoundTwin</h2><span id="stStatus">one source · several outputs</span></div>
+      <p class="note">
+        <b>English first.</b> SoundTwin plays one source on 2–6 audio outputs at once —
+        USB DAC, Bluetooth speaker, jack headphones, HDMI. Pick the number of devices,
+        choose the outputs and press Connect. Works in Chrome or Edge on
+        <code>https://</code> or <code>localhost</code>; the browser asks for permission once.
+      </p>
+
+      <div class="card" style="margin-bottom:14px">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+          <div><b>Devices</b> <span class="muted" id="stCount">2 devices</span></div>
+          <div class="stcount" id="stCountBtns">
+            <button data-count="2" class="on">2</button><button data-count="3">3</button>
+            <button data-count="4">4</button><button data-count="5">5</button><button data-count="6">6</button>
+          </div>
+        </div>
+        <div class="stgrid" id="stSlots" style="margin-top:14px"></div>
+
+        <div class="toolbar" style="margin:16px 0 0">
+          <button class="btn primary" id="stConnect">Соединить</button>
+          <button class="btn" id="stStop">Стоп</button>
+          <button class="btn" id="stAllow">Разрешить доступ к устройствам</button>
+          <button class="btn" id="stPickFile">Свой файл</button>
+          <input type="file" id="stFile" accept="audio/*" hidden>
+        </div>
+        <p class="note" id="stHint" style="margin-top:10px">
+          Source: the current player track, or a local file. Each output has its own volume and delay (ms).
+        </p>
+      </div>
+
+      <div class="card">
+        <b>Settings</b>
+        <p class="note" style="margin-top:6px">Sync is automatic: drift above the tolerance is corrected, small drift is smoothed by playback rate.</p>
+        <div class="stctl" style="margin-top:10px"><span style="width:160px">Sync interval</span>
+          <input type="range" id="stInterval" min="400" max="2000" step="100" value="800">
+          <span id="stIntervalText">800 ms</span></div>
+        <div class="stctl"><span style="width:160px">Tolerance</span>
+          <input type="range" id="stTolerance" min="50" max="400" step="10" value="200">
+          <span id="stToleranceText">200 ms</span></div>
+        <div class="stctl"><span style="width:160px">Storage</span>
+          <span class="muted" id="stStorage">settings are kept on this device</span></div>
       </div>
     </section>
   </main>
@@ -1542,6 +1600,7 @@
     if (name === 'download') renderDownload();
     if (name === 'stats') loadStats();
     if (name === 'servers') loadServers();
+    if (name === 'soundtwin') initSoundTwin();
     if (name === 'verify') loadVerify();
     $('main').scrollTop = 0;
   }
@@ -3088,6 +3147,227 @@
     state.query = $('search').value.trim();
     showView('tracks', state.filter === 'fav' ? 'fav' : 'all');
   });
+  /* ---------- SoundTwin ---------- */
+  const ST_KEY = 'murzila_soundtwin_v1';
+  const ST = {
+    count: 2, slots: [], els: [], timer: 0, connected: false,
+    interval: 800, tolerance: 200, objectUrls: []
+  };
+
+  function stSupported() {
+    return typeof HTMLMediaElement !== 'undefined' && 'setSinkId' in HTMLMediaElement.prototype;
+  }
+  function stEsc(v) {
+    return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+  function stMsg(text, kind) {
+    const el = $('stHint');
+    if (!el) return;
+    el.textContent = text;
+    el.style.color = kind === 'err' ? '#ff6b6b' : kind === 'ok' ? 'var(--accent)' : '';
+  }
+  function stLoadSettings() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(ST_KEY) || 'null');
+      if (saved) {
+        ST.count = Math.min(6, Math.max(2, Number(saved.count) || 2));
+        ST.interval = Math.min(2000, Math.max(400, Number(saved.interval) || 800));
+        ST.tolerance = Math.min(400, Math.max(50, Number(saved.tolerance) || 200));
+      }
+    } catch (e) { }
+  }
+  function stSaveSettings() {
+    try {
+      localStorage.setItem(ST_KEY, JSON.stringify({
+        count: ST.count, interval: ST.interval, tolerance: ST.tolerance,
+        slots: ST.slots.map(s => ({ volume: s.volume, delay: s.delay, deviceId: s.deviceId }))
+      }));
+    } catch (e) { }
+  }
+  async function stDevices() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return [];
+    try {
+      const all = await navigator.mediaDevices.enumerateDevices();
+      return all.filter(d => d.kind === 'audiooutput');
+    } catch (e) { return []; }
+  }
+  async function stAllow() {
+    stMsg('Requesting audio device access…', 'info');
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      stream.getTracks().forEach(t => t.stop());
+      stMsg('Access granted. Choose outputs and press Connect.', 'ok');
+    } catch (e) {
+      stMsg('Permission was not granted. Output names may stay hidden.', 'err');
+    }
+    await stRenderSlots();
+  }
+  async function stRenderSlots() {
+    const box = $('stSlots');
+    if (!box) return;
+    const prev = ST.slots;
+    const devices = await stDevices();
+    box.innerHTML = '';
+    const next = [];
+    for (let i = 0; i < ST.count; i++) {
+      const old = prev[i] || {};
+      const slot = {
+        volume: typeof old.volume === 'number' ? old.volume : (i === 0 ? 1 : 0.9),
+        delay: typeof old.delay === 'number' ? old.delay : 0,
+        deviceId: old.deviceId || 'default'
+      };
+      next.push(slot);
+      const row = document.createElement('div');
+      row.className = 'stslot';
+      let opts = '<option value="default">Default / system output</option>';
+      for (const d of devices) {
+        opts += '<option value="' + stEsc(d.deviceId) + '">' + stEsc(d.label || ('Output ' + d.deviceId.slice(0, 6))) + '</option>';
+      }
+      row.innerHTML =
+        '<div class="sthead"><b>Device ' + (i + 1) + '</b><span class="muted" data-state>idle</span></div>' +
+        '<select data-dev>' + opts + '</select>' +
+        '<div class="stctl"><span>Vol</span><input type="range" min="0" max="100" value="' + Math.round(slot.volume * 100) + '" data-vol><span data-voltext>' + Math.round(slot.volume * 100) + '%</span></div>' +
+        '<div class="stctl"><span>Delay</span><input type="number" min="0" max="500" step="10" value="' + slot.delay + '" data-delay><span>ms</span></div>';
+      box.append(row);
+      const dev = row.querySelector('[data-dev]');
+      if (!devices.some(d => d.deviceId === slot.deviceId)) slot.deviceId = 'default';
+      dev.value = slot.deviceId;
+      dev.onchange = () => { slot.deviceId = dev.value; stSaveSettings(); };
+      const vol = row.querySelector('[data-vol]');
+      vol.oninput = () => {
+        slot.volume = Number(vol.value) / 100;
+        row.querySelector('[data-voltext]').textContent = vol.value + '%';
+        if (ST.els[i]) ST.els[i].volume = slot.volume;
+        stSaveSettings();
+      };
+      const del = row.querySelector('[data-delay]');
+      del.oninput = () => {
+        slot.delay = Math.max(0, Math.min(500, Number(del.value) || 0));
+        stSaveSettings();
+      };
+    }
+    ST.slots = next;
+    const cnt = $('stCount');
+    if (cnt) cnt.textContent = ST.count + ' devices' + (devices.length ? ' · ' + devices.length + ' found' : '');
+    document.querySelectorAll('#stCountBtns button').forEach(b => b.classList.toggle('on', Number(b.dataset.count) === ST.count));
+    if (!stSupported()) stMsg('This browser cannot route audio to a chosen device. Open SoundTwin in Chrome or Edge over https:// or localhost.', 'err');
+  }
+  function stSetState(i, text) {
+    const el = document.querySelectorAll('#stSlots [data-state]')[i];
+    if (el) el.textContent = text;
+  }
+  function stSourceUrl() {
+    const file = $('stFile') && $('stFile').files && $('stFile').files[0];
+    if (file) {
+      const u = URL.createObjectURL(file);
+      ST.objectUrls.push(u);
+      return { url: u, name: file.name };
+    }
+    if (audio && audio.src) return { url: audio.src, name: (current() && current().title) || 'Current track' };
+    return null;
+  }
+  async function stConnect() {
+    if (ST.connected) stStop(true);
+    const src = stSourceUrl();
+    if (!src) { stMsg('Choose a track in the player or pick a local file first.', 'err'); return; }
+    if (!stSupported()) { stMsg('This browser cannot route audio to a chosen device. Use Chrome or Edge.', 'err'); return; }
+
+    // Один источник — разные выходы: основной плеер не дублируем.
+    let startAt = 0;
+    if (audio && audio.src && src.url === audio.src) {
+      startAt = audio.currentTime || 0;
+      audio.pause();
+    }
+
+    ST.connected = true;
+    ST.els = [];
+    const els = [];
+    for (let i = 0; i < ST.count; i++) {
+      const el = new Audio();
+      el.preload = 'auto';
+      el.src = src.url;
+      el.volume = ST.slots[i].volume;
+      try {
+        if (el.setSinkId) await el.setSinkId(ST.slots[i].deviceId || 'default');
+        stSetState(i, 'ready');
+      } catch (e) {
+        stSetState(i, 'no access');
+      }
+      els.push(el);
+    }
+    ST.els = els;
+    try { await Promise.all(els.map(el => el.play().catch(() => { }))); } catch (e) { }
+    els.forEach((el, i) => {
+      try { el.currentTime = Math.max(0, startAt - ST.slots[i].delay / 1000); } catch (e) { }
+    });
+    clearInterval(ST.timer);
+    ST.timer = setInterval(stSync, ST.interval);
+    stMsg('Connected: ' + src.name + ' → ' + ST.count + ' outputs.', 'ok');
+  }
+  function stSync() {
+    if (!ST.connected || ST.els.length < 2) return;
+    const master = ST.els[0];
+    if (!master || master.paused) return;
+    for (let i = 1; i < ST.els.length; i++) {
+      const el = ST.els[i];
+      if (!el) continue;
+      const want = master.currentTime - ST.slots[i].delay / 1000;
+      const drift = want - el.currentTime;
+      if (Math.abs(drift) > ST.tolerance / 1000) {
+        try { el.currentTime = Math.max(0, want); } catch (e) { }
+        el.playbackRate = 1;
+      } else {
+        el.playbackRate = drift > 0.03 ? 1.02 : drift < -0.03 ? 0.98 : 1;
+      }
+    }
+  }
+  function stStop(silent) {
+    clearInterval(ST.timer);
+    ST.timer = 0;
+    ST.els.forEach(el => { try { el.pause(); el.removeAttribute('src'); el.load(); } catch (e) { } });
+    ST.els = [];
+    ST.connected = false;
+    ST.objectUrls.forEach(u => { try { URL.revokeObjectURL(u); } catch (e) { } });
+    ST.objectUrls = [];
+    document.querySelectorAll('#stSlots [data-state]').forEach(el => el.textContent = 'idle');
+    if (!silent) stMsg('Stopped.', 'info');
+  }
+  async function initSoundTwin() {
+    stLoadSettings();
+    const iv = $('stInterval'), tol = $('stTolerance');
+    if (iv) { iv.value = ST.interval; $('stIntervalText').textContent = ST.interval + ' ms'; }
+    if (tol) { tol.value = ST.tolerance; $('stToleranceText').textContent = ST.tolerance + ' ms'; }
+    await stRenderSlots();
+    document.querySelectorAll('#stCountBtns button').forEach(b => {
+      b.onclick = async () => {
+        ST.count = Math.min(6, Math.max(2, Number(b.dataset.count) || 2));
+        document.querySelectorAll('#stCountBtns button').forEach(x => x.classList.toggle('on', x === b));
+        stSaveSettings();
+        await stRenderSlots();
+      };
+    });
+    $('stConnect').onclick = stConnect;
+    $('stStop').onclick = () => stStop(false);
+    $('stAllow').onclick = stAllow;
+    $('stPickFile').onclick = () => $('stFile').click();
+    $('stFile').onchange = () => {
+      const f = $('stFile').files[0];
+      stMsg(f ? ('Source: ' + f.name) : 'Source: the current player track, or a local file.', f ? 'ok' : 'info');
+    };
+    iv.oninput = () => {
+      ST.interval = Number(iv.value) || 800;
+      $('stIntervalText').textContent = ST.interval + ' ms';
+      if (ST.connected) { clearInterval(ST.timer); ST.timer = setInterval(stSync, ST.interval); }
+      stSaveSettings();
+    };
+    tol.oninput = () => {
+      ST.tolerance = Number(tol.value) || 200;
+      $('stToleranceText').textContent = ST.tolerance + ' ms';
+      stSaveSettings();
+    };
+    $('stStorage').textContent = stSupported() ? 'settings are kept on this device' : 'routing is not available in this browser';
+  }
+
   $('heroPlay').addEventListener('click', () => {
     if (state.view.length) playTrack(state.view[0]);
     else if (state.tracks.length) playTrack(state.tracks[0]);
